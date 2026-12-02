@@ -4,8 +4,8 @@
     <RootNamespace>Fuju.WebView</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
-    <PackageTags>ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland</PackageTags>
-    <Description>Web content in Fuju: a WebPage navigated and scripted from C# with what it does as state, and a WebViewNode that shows it, on the system's engine (WebView2 on Windows, WKWebView on macOS, WPE WebKit 2.54+ on Linux, drawn by Fuju under Wayland and X11), with a script bridge the same on each, and pluggable backends. Works under Native AOT.</Description>
+    <PackageTags>ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland;browser;wasm</PackageTags>
+    <Description>Web content in Fuju: a WebPage navigated and scripted from C# with what it does as state, and a WebViewNode that shows it, on the system's engine (WebView2 on Windows, WKWebView on macOS, WPE WebKit 2.54+ on Linux, HTML iframe in the browser), with a script bridge the same on each, and pluggable backends. Works under Native AOT.</Description>
 
     <!-- Fuju's checks for its own assemblies (Native AOT constructs, public API names, design values), from the Fuju package's analyzers. -->
     <FujuFrameworkAssembly>true</FujuFrameworkAssembly>
@@ -26,6 +26,7 @@
   -->
   <ItemGroup>
     <None Include="build/**/*" Pack="true" PackagePath="buildTransitive/%(RecursiveDir)" Visible="false" />
+    <None Include="js/**/*" Pack="true" PackagePath="js/%(RecursiveDir)" Visible="false" />
     <None Include="../../LICENSE;../../NOTICE;../../README.md" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
 

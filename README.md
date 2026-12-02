@@ -9,6 +9,7 @@ system. It works under Native AOT.
 | Windows | WebView2 (the Evergreen runtime the system has) |
 | macOS | WKWebView |
 | Linux | WPE WebKit 2.54 or later, drawn by Fuju under Wayland and X11 |
+| Browser | HTML `<iframe>` overlay (full bridge and scripting for same-origin and `NavigateToString`; cross-origin is display-only under same-origin policy) |
 
 Where no engine is found the application still starts; `WebViewBackends.DetectEnvironment()` says whether one is
 available and why not.

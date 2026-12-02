@@ -1,9 +1,14 @@
 <Project>
 
+  <PropertyGroup>
+    <_FujuWebViewApplies Condition="'$(RuntimeIdentifier)' == 'browser-wasm' or '$(UsingMicrosoftNETSdkWebAssembly)' == 'true' or '$(FujuPlatform)' == 'browser'">true</_FujuWebViewApplies>
+    <_FujuWebViewRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</_FujuWebViewRoot>
+    <_FujuWebViewNativeDirectory>$([MSBuild]::NormalizeDirectory($([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', '$(Configuration)', 'fuju-webview'))))))</_FujuWebViewNativeDirectory>
+  </PropertyGroup>
+
   <!--
     DirectPInvoke and native link arguments for Native AOT binaries that consume Fuju.WebView.
-    The Include strings must match the [LibraryImport] library names in WindowsWebView2Backend.cs
-    verbatim.
+    The Include strings must match the [LibraryImport] and [DllImport] library names verbatim.
   -->
   <ItemGroup Condition="'$(OS)' == 'Windows_NT' or $(RuntimeIdentifier.StartsWith('win'))">
     <DirectPInvoke Include="kernel32" />
@@ -15,5 +20,28 @@
     <NativeLibrary Include="advapi32.lib" />
     <NativeLibrary Include="ole32.lib" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(_FujuWebViewApplies)' == 'true'">
+    <DirectPInvoke Include="fuju_webview" />
+    <NativeFileReference Include="$(_FujuWebViewNativeDirectory)fuju_webview.a" />
+    <Content Include="$(_FujuWebViewRoot)js/fuju_webview.lib.js" Kind="js-library" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_FujuWebViewNativeArchive"
+          Condition="'$(_FujuWebViewApplies)' == 'true'"
+          DependsOnTargets="_SetupEmscripten"
+          BeforeTargets="_PrepareForBrowserWasmBuildNative"
+          Inputs="$(MSBuildThisFileFullPath)"
+          Outputs="$(_FujuWebViewNativeDirectory)fuju_webview.a">
+    <MakeDir Directories="$(_FujuWebViewNativeDirectory)" />
+    <ItemGroup>
+      <_FujuWebViewEmscriptenEnvironment Include="@(EmscriptenEnvVars)" />
+      <_FujuWebViewEmscriptenEnvironment Include="EM_CACHE=$(WasmCachePath)" />
+      <_FujuWebViewEmscriptenEnvironment Include="EM_FROZEN_CACHE=1" />
+    </ItemGroup>
+    <Delete Files="$(_FujuWebViewNativeDirectory)fuju_webview.a" />
+    <Exec Command="emar rcs &quot;$(_FujuWebViewNativeDirectory)fuju_webview.a&quot;"
+          EnvironmentVariables="@(_FujuWebViewEmscriptenEnvironment)" />
+  </Target>
 
 </Project>

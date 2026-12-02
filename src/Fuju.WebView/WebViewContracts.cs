@@ -27,6 +27,13 @@ public enum WebViewBackendKind : byte
     /// <c>wpe/lib</c> beside the application or from the system.
     /// </summary>
     WpeWebKit,
+
+    /// <summary>
+    /// An HTML <c>&lt;iframe&gt;</c> overlay positioned over the canvas when running in a browser: full scripting and
+    /// script bridge support for same-origin and <see cref="WebPage.NavigateToString"/> documents, display-only across
+    /// cross-origin boundaries per the browser's same-origin policy.
+    /// </summary>
+    BrowserIframe,
 }
 
 /// <summary>
@@ -332,6 +339,7 @@ public static class WebViewBackends
         WebViewBackendKind platformKind = OperatingSystem.IsWindows() ? WebViewBackendKind.WebView2
             : OperatingSystem.IsMacOS() ? WebViewBackendKind.WKWebView
             : OperatingSystem.IsLinux() ? WebViewBackendKind.WpeWebKit
+            : OperatingSystem.IsBrowser() ? WebViewBackendKind.BrowserIframe
             : WebViewBackendKind.Auto;
 
         if (platformKind != WebViewBackendKind.Auto)
@@ -366,13 +374,15 @@ public static class WebViewBackends
             return AppleWKWebViewBackend.Instance.IsAvailable ? AppleWKWebViewBackend.Instance : null;
         if (OperatingSystem.IsLinux())
             return Linux.LinuxWpeBackend.Instance.IsAvailable ? Linux.LinuxWpeBackend.Instance : null;
+        if (OperatingSystem.IsBrowser())
+            return Browser.BrowserIframeBackend.Instance.IsAvailable ? Browser.BrowserIframeBackend.Instance : null;
         return null;
     }
 
     /// <summary>Whether <paramref name="backend"/> is one of the backends built into this package.</summary>
     internal static bool IsBuiltIn(IWebViewBackend backend) =>
         ReferenceEquals(backend, WindowsWebView2Backend.Instance) || ReferenceEquals(backend, AppleWKWebViewBackend.Instance) ||
-        ReferenceEquals(backend, Linux.LinuxWpeBackend.Instance);
+        ReferenceEquals(backend, Linux.LinuxWpeBackend.Instance) || ReferenceEquals(backend, Browser.BrowserIframeBackend.Instance);
 
     /// <summary>
     /// Probes the current operating system for native WebView runtime availability without loading permanent handles.
@@ -399,6 +409,9 @@ public static class WebViewBackends
 
         if (OperatingSystem.IsLinux())
             return new WebViewEnvironmentInfo(WebViewBackendKind.WpeWebKit, Linux.WpeNative.TryLoad(), Linux.WpeNative.Description);
+
+        if (OperatingSystem.IsBrowser())
+            return new WebViewEnvironmentInfo(WebViewBackendKind.BrowserIframe, true, "Browser HTML iframe");
 
         return new WebViewEnvironmentInfo(
             WebViewBackendKind.Auto,
