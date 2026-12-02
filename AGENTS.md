@@ -1,9 +1,9 @@
 # Working on Fuju.WebView
 
-Fuju.WebView puts web content in Fuju windows on each system's own engine (WebView2 on Windows, WKWebView on macOS, WPE
-WebKit on Linux), as a package built on Fuju's public API from the packages published on nuget.org. Fuju itself, its
-rules in full and its documentation are in [eimsound/Fuju](https://github.com/eimsound/Fuju); its `AGENTS.md` governs
-where this file says nothing. These are the owner's rules for anyone, agent or person, who changes this repository.
+Fuju.WebView puts web content in Fuju windows on each system's own engine (WebView2 on Windows, WKWebView on macOS and
+iOS, WPE WebKit on Linux, the system WebView on Android), as a package built on Fuju's public API from the packages
+published on nuget.org. Fuju itself, its rules in full and its documentation are in
+[eimsound/Fuju](https://github.com/eimsound/Fuju); its `AGENTS.md` governs where this file says nothing. These are the owner's rules for anyone, agent or person, who changes this repository.
 Where a rule answers a question, act on it instead of asking.
 
 - **Fuju.WebView uses Fuju's public API only.** What it needs from Fuju and cannot get through it is a change to Fuju,

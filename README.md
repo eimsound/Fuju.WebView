@@ -9,6 +9,8 @@ system. It works under Native AOT.
 | Windows | WebView2 (the Evergreen runtime the system has) |
 | macOS | WKWebView |
 | Linux | WPE WebKit 2.54 or later, drawn by Fuju under Wayland and X11 |
+| iOS | WKWebView |
+| Android | The Android System WebView, with AndroidX WebKit for the script bridge |
 | Browser | HTML `<iframe>` overlay (full bridge and scripting for same-origin and `NavigateToString`; cross-origin is display-only under same-origin policy) |
 
 Where no engine is found the application still starts; `WebViewBackends.DetectEnvironment()` says whether one is
@@ -32,6 +34,11 @@ On Linux, most distributions and the Flatpak runtimes have no WPE WebKit with th
 application that must show web content there also references `Fuju.WebView.WPE`, which carries the engine beside the
 executable; Fuju.WebView loads it from there before looking on the system.
 
+On iOS and Android the page is a system view above the window's content, as on macOS and Windows. Fuju's popups are
+above it on iOS; on Android they are below it where they overlap. A page's alert, confirm and prompt are the system's
+alerts. On Android the package adds the internet permission to the application; a file input does nothing, the zoom
+factor is the document's CSS zoom, and a successful navigation reports no status code.
+
 ## The sample
 
 [`samples/WebView`](https://github.com/eimsound/Fuju.WebView/tree/main/samples/WebView) is an application with a
@@ -43,6 +50,9 @@ dotnet run --project samples/WebView -p:FujuWebViewWpe=true   # Linux, with the 
 ```
 
 The repository builds against Fuju's packages on nuget.org, at the version of `Fuju.Sdk` in `global.json`.
+
+Building the package needs the .NET `android` workload (`dotnet workload install android`) and the Android SDK for its
+Android target; `-p:FujuWebViewAndroid=false` builds without them.
 
 ## Licence
 
