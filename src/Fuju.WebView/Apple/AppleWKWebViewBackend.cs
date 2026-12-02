@@ -1447,8 +1447,8 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
                 }
 
                 M.Void(_webView, Sel.StopLoading);
-                M.Void(_webView, Sel.SetNavigationDelegate, 0);
-                M.Void(_webView, Sel.SetUiDelegate, 0);
+                M.Void(_webView, Sel.SetNavigationDelegate, (nint)0); // nint: a bare 0 would pick the byte overload.
+                M.Void(_webView, Sel.SetUiDelegate, (nint)0);
                 M.Void(_webView, Sel.RemoveFromSuperview);
                 s_byWebView.Remove(_webView);
                 Rt.Release(_webView);
