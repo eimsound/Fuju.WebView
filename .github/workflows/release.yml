@@ -1,7 +1,9 @@
 # Packs Fuju.WebView and, when asked, publishes it to nuget.org. Started by hand (Actions > Release > Run workflow).
 # The version is FujuWebViewVersionPrefix (Directory.Build.props) with the suffix given ("preview.1"), none for a
 # release, or "dev" with neither. Nothing is published unless "publish" is ticked: the package is kept as the run's
-# "packages" artifact. Publishing needs the repository secret NUGET_API_KEY.
+# "packages" artifact. Publishing uses nuget.org's trusted publishing: the job exchanges GitHub's OIDC token for a
+# short-lived key of the nuget.org account named by the repository variable NUGET_USER, whose trusted publishing
+# policy names this repository and release.yml.
 name: Release
 
 on:
@@ -45,7 +47,7 @@ jobs:
           elif [ "$RELEASE" = true ]; then properties="-p:FujuRelease=true"
           else properties=""
           fi
-          dotnet pack src/Fuju.WebView -c Release $properties
+          dotnet pack src/Fuju.WebView -c Release ${properties:+"$properties"}
           ls -l artifacts/package/release >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -54,11 +56,32 @@ jobs:
           path: artifacts/package/release/*
           if-no-files-found: error
 
-      # dotnet nuget push sends the .snupkg beside the package to the symbol server.
-      - name: Push
-        if: inputs.publish
+  publish:
+    name: Publish to nuget.org
+    needs: release
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+
+      - name: Check the nuget.org account is named
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: |
-          [ -n "$NUGET_API_KEY" ] || { echo "::error::The repository secret NUGET_API_KEY is not set"; exit 1; }
-          dotnet nuget push "artifacts/package/release/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: '[ -n "$NUGET_USER" ] || { echo "::error::The repository variable NUGET_USER (the nuget.org profile name) is not set"; exit 1; }'
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push
+        env:
+          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
