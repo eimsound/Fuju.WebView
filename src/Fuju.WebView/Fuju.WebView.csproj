@@ -1,11 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!--
+      net11.0 for every system but Android, whose engine is reached through the Android bindings: net11.0-android,
+      which needs the .NET android workload; -p:FujuWebViewAndroid=false builds without it.
+    -->
+    <TargetFramework />
+    <TargetFrameworks>net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(FujuWebViewAndroid)' != 'false'">$(TargetFrameworks);net11.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">30.0</SupportedOSPlatformVersion>
     <RootNamespace>Fuju.WebView</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
-    <PackageTags>ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland;browser;wasm</PackageTags>
-    <Description>Web content in Fuju: a WebPage navigated and scripted from C# with what it does as state, and a WebViewNode that shows it, on the system's engine (WebView2 on Windows, WKWebView on macOS, WPE WebKit 2.54+ on Linux, HTML iframe in the browser), with a script bridge the same on each, and pluggable backends. Works under Native AOT.</Description>
+    <PackageTags>ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland;browser;wasm;ios;android</PackageTags>
+    <Description>Web content in Fuju: a WebPage navigated and scripted from C# with what it does as state, and a WebViewNode that shows it, on the system's engine (WebView2 on Windows, WKWebView on macOS and iOS, WPE WebKit 2.54+ on Linux, the system WebView on Android, HTML iframe in the browser), with a script bridge the same on each, and pluggable backends. Works under Native AOT.</Description>
 
     <!-- Fuju's checks for its own assemblies (Native AOT constructs, public API names, design values), from the Fuju package's analyzers. -->
     <FujuFrameworkAssembly>true</FujuFrameworkAssembly>
@@ -13,6 +21,14 @@
 
   <ItemGroup>
     <PackageReference Include="Fuju" Version="$(FujuVersion)" />
+  </ItemGroup>
+
+  <!-- Android: the system WebView, with AndroidX WebKit for the script bridge's document-start script and messages. -->
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
+    <PackageReference Include="Xamarin.AndroidX.WebKit" Version="1.18.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'android'">
+    <Compile Remove="Android/**" />
   </ItemGroup>
 
   <!-- The libraries listed for direct binding, which FUJU0202 checks the native imports against. -->

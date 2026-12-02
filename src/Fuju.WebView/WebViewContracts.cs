@@ -34,6 +34,9 @@ public enum WebViewBackendKind : byte
     /// cross-origin boundaries per the browser's same-origin policy.
     /// </summary>
     BrowserIframe,
+
+    /// <summary>The system WebView (<c>android.webkit.WebView</c>, Chromium) on Android.</summary>
+    AndroidWebView,
 }
 
 /// <summary>
@@ -340,6 +343,7 @@ public static class WebViewBackends
             : OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? WebViewBackendKind.WKWebView
             : OperatingSystem.IsLinux() ? WebViewBackendKind.WpeWebKit
             : OperatingSystem.IsBrowser() ? WebViewBackendKind.BrowserIframe
+            : OperatingSystem.IsAndroid() ? WebViewBackendKind.AndroidWebView
             : WebViewBackendKind.Auto;
 
         if (platformKind != WebViewBackendKind.Auto)
@@ -376,13 +380,21 @@ public static class WebViewBackends
             return Linux.LinuxWpeBackend.Instance.IsAvailable ? Linux.LinuxWpeBackend.Instance : null;
         if (OperatingSystem.IsBrowser())
             return Browser.BrowserIframeBackend.Instance.IsAvailable ? Browser.BrowserIframeBackend.Instance : null;
+#if ANDROID
+        if (OperatingSystem.IsAndroid())
+            return AndroidWebViewBackend.Instance.IsAvailable ? AndroidWebViewBackend.Instance : null;
+#endif
         return null;
     }
 
     /// <summary>Whether <paramref name="backend"/> is one of the backends built into this package.</summary>
     internal static bool IsBuiltIn(IWebViewBackend backend) =>
         ReferenceEquals(backend, WindowsWebView2Backend.Instance) || ReferenceEquals(backend, AppleWKWebViewBackend.Instance) ||
-        ReferenceEquals(backend, Linux.LinuxWpeBackend.Instance) || ReferenceEquals(backend, Browser.BrowserIframeBackend.Instance);
+        ReferenceEquals(backend, Linux.LinuxWpeBackend.Instance) || ReferenceEquals(backend, Browser.BrowserIframeBackend.Instance)
+#if ANDROID
+        || ReferenceEquals(backend, AndroidWebViewBackend.Instance)
+#endif
+        ;
 
     /// <summary>
     /// Probes the current operating system for native WebView runtime availability without loading permanent handles.
@@ -412,6 +424,11 @@ public static class WebViewBackends
 
         if (OperatingSystem.IsBrowser())
             return new WebViewEnvironmentInfo(WebViewBackendKind.BrowserIframe, true, "Browser HTML iframe");
+
+#if ANDROID
+        if (OperatingSystem.IsAndroid())
+            return AndroidWebViewBackend.Describe();
+#endif
 
         return new WebViewEnvironmentInfo(
             WebViewBackendKind.Auto,

@@ -4,14 +4,18 @@ using System.Text;
 namespace Fuju.WebView;
 
 /// <summary>
-/// The page side of the script bridge shared by the WebKit backends (WKWebView, WPE WebKit): <c>window.chrome.webview</c>,
-/// the surface WebView2 offers, built on a <c>window.webkit.messageHandlers.fuju</c> script message handler, so that one
-/// page talks to the host the same way on every system.
+/// The page side of the script bridge shared by the WebKit backends (WKWebView, WPE WebKit) and Android's WebView:
+/// <c>window.chrome.webview</c>, the surface WebView2 offers, built on a <c>window.webkit.messageHandlers.fuju</c> script
+/// message handler (on Android the <see cref="AndroidObjectName"/> object of a web message listener), so that one page
+/// talks to the host the same way on every system.
 /// </summary>
 internal static class WebViewBridge
 {
     /// <summary>The name of the script message handler the bridge posts through.</summary>
     internal const string HandlerName = "fuju";
+
+    /// <summary>The name of the object Android's web message listener puts in the page, which the bridge posts through.</summary>
+    internal const string AndroidObjectName = "__fujuHost";
 
     /// <summary>
     /// The user script installing the bridge at document start in the top-level document. Strings posted by the page
@@ -20,7 +24,8 @@ internal static class WebViewBridge
     internal const string Script =
         """
         (function () {
-          var handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fuju;
+          if (window.top !== window) return;
+          var handler = (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fuju) || window.__fujuHost;
           if (!handler) return;
           var target = new EventTarget();
           var bridge = {

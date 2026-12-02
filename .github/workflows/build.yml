@@ -1,5 +1,6 @@
 # Builds Fuju.WebView and its sample on each system against Fuju's packages on nuget.org, runs the tests where there
-# are any, and packs the package. Each job's steps are what a contributor runs on that system.
+# are any, and packs the package. Each job's steps are what a contributor runs on that system. The Android target is
+# built on Linux x64, with the Android SDK platform and the .NET android workload; the other jobs build without it.
 name: Build and test
 
 on:
@@ -24,6 +25,7 @@ jobs:
         include:
           - system: Linux x64
             runner: ubuntu-24.04
+            android: true
           - system: Linux arm64
             runner: ubuntu-24.04-arm
           - system: Windows x64
@@ -31,6 +33,8 @@ jobs:
           - system: macOS arm64
             runner: xcode-27
     runs-on: ${{ matrix.runner }}
+    env:
+      FujuWebViewAndroid: ${{ matrix.android && 'true' || 'false' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -41,6 +45,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+
+      - name: Install the Android SDK platform and the .NET android workload
+        if: matrix.android
+        run: |
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
+          "$sdkmanager" "platforms;android-37.0"
+          echo "AndroidSdkDirectory=$ANDROID_HOME" >> "$GITHUB_ENV"
+          dotnet workload install android
 
       - name: Restore
         run: dotnet restore Fuju.WebView.slnx

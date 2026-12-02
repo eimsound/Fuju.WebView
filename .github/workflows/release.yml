@@ -37,6 +37,16 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Install the Android SDK platform and the .NET android workload
+        run: |
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
+          "$sdkmanager" "platforms;android-37.0"
+          echo "AndroidSdkDirectory=$ANDROID_HOME" >> "$GITHUB_ENV"
+          dotnet workload install android
+
       - name: Pack
         env:
           SUFFIX: ${{ inputs.suffix }}
