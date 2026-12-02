@@ -14,7 +14,7 @@ sealed partial class WebViewDemo : Component
     {
         WebViewEnvironmentInfo env = WebViewBackends.DetectEnvironment();
         string availability = env.IsRuntimeAvailable ? "available" : "not available";
-        return Scroll(
+        return ScrollView(
             Column(
                     Text($"Browser engine: {env.RuntimeDescription} ({availability})").Wrap()
                         .Color(FluentColors.TextFillColorSecondary),

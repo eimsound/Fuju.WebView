@@ -153,7 +153,7 @@ internal sealed partial class WpeWebViewInstance
             string label = FromUtf8(webkit_option_menu_item_get_label(item)) ?? string.Empty;
             if (webkit_option_menu_item_is_group_label(item) != 0)
             {
-                entries.Add(MenuItem(label, static () => { }, isEnabled: static () => false));
+                entries.Add(MenuFlyoutItem(label, static () => { }, isEnabled: static () => false));
                 continue;
             }
 
@@ -161,7 +161,7 @@ internal sealed partial class WpeWebViewInstance
             bool enabled = webkit_option_menu_item_is_enabled(item) != 0;
             if (webkit_option_menu_item_is_selected(item) != 0)
                 selected = index;
-            entries.Add(RadioMenuItem(
+            entries.Add(RadioMenuFlyoutItem(
                 webkit_option_menu_item_is_group_child(item) != 0 ? "    " + label : label,
                 () => selected == index,
                 () => chosen = index,
@@ -278,35 +278,35 @@ internal sealed partial class WpeWebViewInstance
         if (webkit_hit_test_result_context_is_link(hitTest) != 0 &&
             FromUtf8(webkit_hit_test_result_get_link_uri(hitTest)) is { } link)
         {
-            entries.Add(MenuItem(strings.OpenLink, () =>
+            entries.Add(MenuFlyoutItem(strings.OpenLink, () =>
             {
                 if (Uri.TryCreate(link, UriKind.Absolute, out Uri? uri))
                     Navigate(uri);
             }));
-            entries.Add(MenuItem(strings.CopyLink, () => _ = _window.Clipboard?.SetTextAsync(link).AsTask()));
+            entries.Add(MenuFlyoutItem(strings.CopyLink, () => _ = _window.Clipboard?.SetTextAsync(link).AsTask()));
         }
 
         if (webkit_hit_test_result_context_is_editable(hitTest) != 0)
         {
             if (entries.Count > 0)
-                entries.Add(MenuSeparator());
-            entries.Add(MenuItem(strings.Cut, () => EditingCommand("Cut")));
-            entries.Add(MenuItem(strings.Copy, () => EditingCommand("Copy")));
-            entries.Add(MenuItem(strings.Paste, () => _ = PasteFromSystem()));
-            entries.Add(MenuItem(strings.SelectAll, () => EditingCommand("SelectAll")));
+                entries.Add(MenuFlyoutSeparator());
+            entries.Add(MenuFlyoutItem(strings.Cut, () => EditingCommand("Cut")));
+            entries.Add(MenuFlyoutItem(strings.Copy, () => EditingCommand("Copy")));
+            entries.Add(MenuFlyoutItem(strings.Paste, () => _ = PasteFromSystem()));
+            entries.Add(MenuFlyoutItem(strings.SelectAll, () => EditingCommand("SelectAll")));
         }
         else if (webkit_hit_test_result_context_is_selection(hitTest) != 0)
         {
             if (entries.Count > 0)
-                entries.Add(MenuSeparator());
-            entries.Add(MenuItem(strings.Copy, () => EditingCommand("Copy")));
+                entries.Add(MenuFlyoutSeparator());
+            entries.Add(MenuFlyoutItem(strings.Copy, () => EditingCommand("Copy")));
         }
 
         if (entries.Count == 0)
         {
-            entries.Add(MenuItem(strings.Back, GoBack, isEnabled: () => _lastCanGoBack));
-            entries.Add(MenuItem(strings.Forward, GoForward, isEnabled: () => _lastCanGoForward));
-            entries.Add(MenuItem(strings.Reload, Reload));
+            entries.Add(MenuFlyoutItem(strings.Back, GoBack, isEnabled: () => _lastCanGoBack));
+            entries.Add(MenuFlyoutItem(strings.Forward, GoForward, isEnabled: () => _lastCanGoForward));
+            entries.Add(MenuFlyoutItem(strings.Reload, Reload));
         }
 
         surface.ShowMenu([.. entries], _lastPointer, static () => { });
