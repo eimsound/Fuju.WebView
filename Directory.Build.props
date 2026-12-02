@@ -27,7 +27,7 @@
     <FujuVersion>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)global.json')), '(?s).*"Fuju\.Sdk"\s*:\s*"([^"]+)".*', '$1'))</FujuVersion>
 
     <!-- The version of Fuju.WebView.WPE the sample references on Linux with -p:FujuWebViewWpe=true. -->
-    <FujuWebViewWpeVersion Condition="'$(FujuWebViewWpeVersion)' == ''">0.1.0-preview.1</FujuWebViewWpeVersion>
+    <FujuWebViewWpeVersion Condition="'$(FujuWebViewWpeVersion)' == ''">2.54.4</FujuWebViewWpeVersion>
   </PropertyGroup>
 
   <!--
