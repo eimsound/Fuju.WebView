@@ -8,16 +8,16 @@ using System.Text;
 namespace Fuju.WebView;
 
 /// <summary>
-/// Built-in macOS backend hosting Apple <c>WKWebView</c> as a native subview of the window's Fuju content view, through
-/// the Objective-C runtime only (no bindings, no native helper library), so it works unchanged under Native AOT.
+/// Built-in macOS and iOS backend hosting Apple <c>WKWebView</c> as a native subview of the window's Fuju content view,
+/// through the Objective-C runtime only (no bindings, no native helper library), so it works unchanged under Native AOT.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Hosting.</b> Each instance adds a flipped clip view (<c>FujuWebViewClipView</c>) to the Fuju content view and the
 /// <c>WKWebView</c> (<c>FujuWKWebView</c>) inside it. The clip view covers the visible part of the viewport and clips
 /// the web view to it, so a WebView inside a scroller is cut off at the scroller's edges as it scrolls. Like every
-/// embedded native view, it is drawn above everything Fuju draws in the window; popups are separate windows and
-/// appear above it.
+/// embedded native view, it is drawn above everything Fuju draws in the window; popups are separate windows (on iOS,
+/// views added above it) and appear above it.
 /// </para>
 /// <para>
 /// <b>Script bridge.</b> A user script (<see cref="WebViewBridge"/>) installs <c>window.chrome.webview</c> (<c>postMessage</c>,
@@ -27,11 +27,15 @@ namespace Fuju.WebView;
 /// as the parsed value, anything else as a string.
 /// </para>
 /// <para>
-/// <b>Threading.</b> AppKit and WebKit are used on the main thread only, which is the Fuju UI thread on macOS; every
-/// delegate callback arrives there too.
+/// <b>Threading.</b> AppKit, UIKit and WebKit are used on the main thread only, which is the Fuju UI thread on macOS and
+/// iOS; every delegate callback arrives there too.
+/// </para>
+/// <para>
+/// <b>iOS.</b> The same classes, in a clip <c>UIView</c> below Fuju's popups; a page's alert, confirm and prompt are
+/// UIKit alerts, and its file inputs, selects and context menus are WebKit's own.
 /// </para>
 /// </remarks>
-internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
+internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
 {
     internal static AppleWKWebViewBackend Instance { get; } = new();
 
@@ -52,7 +56,7 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
     {
         get
         {
-            if (!OperatingSystem.IsMacOS())
+            if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsIOS())
                 return false;
             lock (s_availabilityGate)
             {
@@ -65,20 +69,20 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
 
     public IWebViewInstance Create(AppWindow window, WebViewOptions options, IWebViewCallbacks callbacks)
     {
-        if (!OperatingSystem.IsMacOS())
-            throw new PlatformNotSupportedException("WKWebView hosting is only supported on macOS.");
+        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsIOS())
+            throw new PlatformNotSupportedException("WKWebView hosting is only supported on macOS and iOS.");
 
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(callbacks);
 
-        nint nsWindow = window.NativeHandle;
-        if (nsWindow == 0)
-            throw new InvalidOperationException("Host window has no native NSWindow.");
+        nint nativeWindow = window.NativeHandle;
+        if (nativeWindow == 0)
+            throw new InvalidOperationException("Host window has no native window.");
         if (!IsAvailable)
             throw new PlatformNotSupportedException("WebKit.framework could not be loaded.");
 
-        return new WKWebViewInstance(nsWindow, options, callbacks);
+        return new WKWebViewInstance(nativeWindow, options, callbacks);
     }
 
     // ---- Objective-C runtime --------------------------------------------------------------------------
@@ -266,6 +270,18 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
             ((delegate* unmanaged<nint, nint, nint, nuint, nint*, nint>)Rt.Send)(self, sel, a, b, c);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static nint Id(nint self, nint sel, nint a, nint b, nint c) =>
+            ((delegate* unmanaged<nint, nint, nint, nint, nint, nint>)Rt.Send)(self, sel, a, b, c);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static void Void(nint self, nint sel, nint a, byte b, nint c) =>
+            ((delegate* unmanaged<nint, nint, nint, byte, nint, void>)Rt.Send)(self, sel, a, b, c);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static void Void(nint self, nint sel, byte a, nint b) =>
+            ((delegate* unmanaged<nint, nint, byte, nint, void>)Rt.Send)(self, sel, a, b);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static nint Id(nint self, nint sel, nint a, nuint b) =>
             ((delegate* unmanaged<nint, nint, nint, nuint, nint>)Rt.Send)(self, sel, a, b);
 
@@ -441,6 +457,20 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
         internal static readonly nint SetCanChooseDirectories = Rt.Sel("setCanChooseDirectories:");
         internal static readonly nint SetAllowsMultipleSelection = Rt.Sel("setAllowsMultipleSelection:");
         internal static readonly nint Urls = Rt.Sel("URLs");
+
+        internal static readonly nint RootViewController = Rt.Sel("rootViewController");
+        internal static readonly nint View = Rt.Sel("view");
+        internal static readonly nint InsertSubviewAtIndex = Rt.Sel("insertSubview:atIndex:");
+        internal static readonly nint PresentedViewController = Rt.Sel("presentedViewController");
+        internal static readonly nint PresentViewControllerAnimatedCompletion = Rt.Sel("presentViewController:animated:completion:");
+        internal static readonly nint DismissViewControllerAnimatedCompletion = Rt.Sel("dismissViewControllerAnimated:completion:");
+        internal static readonly nint AlertControllerWithTitleMessagePreferredStyle = Rt.Sel("alertControllerWithTitle:message:preferredStyle:");
+        internal static readonly nint ActionWithTitleStyleHandler = Rt.Sel("actionWithTitle:style:handler:");
+        internal static readonly nint AddAction = Rt.Sel("addAction:");
+        internal static readonly nint AddTextFieldWithConfigurationHandler = Rt.Sel("addTextFieldWithConfigurationHandler:");
+        internal static readonly nint TextFields = Rt.Sel("textFields");
+        internal static readonly nint Text = Rt.Sel("text");
+        internal static readonly nint SetText = Rt.Sel("setText:");
     }
 
     // ---- Classes defined at run time -----------------------------------------------------------------
@@ -466,9 +496,10 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
 
             NativeLibrary.Load(WebKitPath);
 
-            // The web view: a WKWebView that can drop its context menu.
+            // The web view: on macOS a WKWebView that can drop its context menu.
+            bool ios = OperatingSystem.IsIOS();
             s_webViewSuperclass = Rt.Class("WKWebView");
-            nint webView = Rt.DefineClass(s_webViewSuperclass, "FujuWKWebView");
+            nint webView = ios ? 0 : Rt.DefineClass(s_webViewSuperclass, "FujuWKWebView");
             if (webView != 0)
             {
                 Rt.AddMethod(webView, "willOpenMenu:withEvent:", (delegate* unmanaged<nint, nint, nint, nint, void>)&WebViewWillOpenMenu, "v@:@@");
@@ -477,17 +508,22 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
             }
             else
             {
-                s_webViewClass = Rt.Class("FujuWKWebView");
+                s_webViewClass = ios ? s_webViewSuperclass : Rt.Class("FujuWKWebView");
             }
 
-            // The clip view: a flipped, clipping NSView whose key events stop here instead of reaching the Fuju view.
-            s_clipViewSuperclass = Rt.Class("NSView");
+            // The clip view: a clipping view; on macOS a flipped NSView whose key events stop here instead of reaching
+            // the Fuju view, on iOS a UIView.
+            s_clipViewSuperclass = Rt.Class(ios ? "UIView" : "NSView");
             nint clip = Rt.DefineClass(s_clipViewSuperclass, "FujuWebViewClipView");
             if (clip != 0)
             {
-                Rt.AddMethod(clip, "isFlipped", (delegate* unmanaged<nint, nint, byte>)&ClipIsFlipped, "B@:");
-                Rt.AddMethod(clip, "keyDown:", (delegate* unmanaged<nint, nint, nint, void>)&ClipSwallowEvent, "v@:@");
-                Rt.AddMethod(clip, "keyUp:", (delegate* unmanaged<nint, nint, nint, void>)&ClipSwallowEvent, "v@:@");
+                if (!ios)
+                {
+                    Rt.AddMethod(clip, "isFlipped", (delegate* unmanaged<nint, nint, byte>)&ClipIsFlipped, "B@:");
+                    Rt.AddMethod(clip, "keyDown:", (delegate* unmanaged<nint, nint, nint, void>)&ClipSwallowEvent, "v@:@");
+                    Rt.AddMethod(clip, "keyUp:", (delegate* unmanaged<nint, nint, nint, void>)&ClipSwallowEvent, "v@:@");
+                }
+
                 Rt.RegisterClass(clip);
                 s_clipViewClass = clip;
             }
@@ -521,14 +557,27 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
                     (delegate* unmanaged<nint, nint, nint, void>)&WebContentProcessDidTerminate, "v@:@");
                 Rt.AddMethod(del, "webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:",
                     (delegate* unmanaged<nint, nint, nint, nint, nint, nint, nint>)&CreateWebView, "@@:@@@@");
-                Rt.AddMethod(del, "webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:",
-                    (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunAlertPanel, "v@:@@@@?");
-                Rt.AddMethod(del, "webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:",
-                    (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunConfirmPanel, "v@:@@@@?");
-                Rt.AddMethod(del, "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:",
-                    (delegate* unmanaged<nint, nint, nint, nint, nint, nint, BlockHeader*, void>)&RunTextInputPanel, "v@:@@@@@?");
-                Rt.AddMethod(del, "webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:",
-                    (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunOpenPanel, "v@:@@@@?");
+                if (ios)
+                {
+                    Rt.AddMethod(del, "webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunAlertController, "v@:@@@@?");
+                    Rt.AddMethod(del, "webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunConfirmController, "v@:@@@@?");
+                    Rt.AddMethod(del, "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, nint, BlockHeader*, void>)&RunTextInputController, "v@:@@@@@?");
+                }
+                else
+                {
+                    Rt.AddMethod(del, "webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunAlertPanel, "v@:@@@@?");
+                    Rt.AddMethod(del, "webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunConfirmPanel, "v@:@@@@?");
+                    Rt.AddMethod(del, "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, nint, BlockHeader*, void>)&RunTextInputPanel, "v@:@@@@@?");
+                    Rt.AddMethod(del, "webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:",
+                        (delegate* unmanaged<nint, nint, nint, nint, nint, BlockHeader*, void>)&RunOpenPanel, "v@:@@@@?");
+                }
+
                 Rt.AddMethod(del, "userContentController:didReceiveScriptMessage:",
                     (delegate* unmanaged<nint, nint, nint, nint, void>)&DidReceiveScriptMessage, "v@:@@");
                 Rt.AddMethod(del, "observeValueForKeyPath:ofObject:change:context:",
@@ -1132,7 +1181,7 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
 
     private static readonly string[] s_observedKeyPaths = ["title", "canGoBack", "canGoForward"];
 
-    private sealed class WKWebViewInstance : IClippedWebViewInstance
+    private sealed partial class WKWebViewInstance : IClippedWebViewInstance
     {
         private readonly WebViewOptions _options;
         private readonly IWebViewCallbacks _callbacks;
@@ -1158,13 +1207,16 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
         private bool _lastCanGoBack;
         private bool _lastCanGoForward;
 
-        public WKWebViewInstance(nint nsWindow, WebViewOptions options, IWebViewCallbacks callbacks)
+        public WKWebViewInstance(nint nativeWindow, WebViewOptions options, IWebViewCallbacks callbacks)
         {
             _options = options;
             _callbacks = callbacks;
             EnsureClasses();
 
-            _hostView = FindFujuView(M.Id(nsWindow, Sel.ContentView));
+            // macOS: the Fuju view in the NSWindow. iOS: the Fuju view, the root view controller's of the UIWindow.
+            _hostView = OperatingSystem.IsIOS()
+                ? M.Id(M.Id(nativeWindow, Sel.RootViewController), Sel.View)
+                : FindFujuView(M.Id(nativeWindow, Sel.ContentView));
             if (_hostView == 0)
                 throw new InvalidOperationException("The host window has no content view.");
 
@@ -1189,7 +1241,8 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
                 Rt.Release(source);
 
                 _clipView = M.Id(M.Id(s_clipViewClass, Sel.Alloc), Sel.InitWithFrame, new CGRect(0, 0, 0, 0));
-                M.Void(_clipView, Sel.SetWantsLayer, (byte)1);
+                if (Responds(_clipView, Sel.SetWantsLayer))
+                    M.Void(_clipView, Sel.SetWantsLayer, (byte)1);
                 if (Responds(_clipView, Sel.SetClipsToBounds))
                     M.Void(_clipView, Sel.SetClipsToBounds, (byte)1);
                 M.Void(M.Id(_clipView, Sel.Layer), Sel.SetMasksToBounds, (byte)1);
@@ -1213,7 +1266,8 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
             M.Void(_webView, Sel.SetNavigationDelegate, _delegate);
             M.Void(_webView, Sel.SetUiDelegate, _delegate);
             M.Void(_webView, Sel.SetAllowsBackForwardNavigationGestures, (byte)1);
-            M.Void(_webView, Sel.SetAllowsMagnification, (byte)1);
+            if (Responds(_webView, Sel.SetAllowsMagnification))
+                M.Void(_webView, Sel.SetAllowsMagnification, (byte)1);
             if (!string.IsNullOrEmpty(options.UserAgent))
             {
                 nint agent = NewString(options.UserAgent);
@@ -1234,7 +1288,10 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
             _observing = true;
 
             M.Void(_clipView, Sel.AddSubview, _webView);
-            M.Void(_hostView, Sel.AddSubview, _clipView);
+            if (OperatingSystem.IsIOS())
+                M.Void(_hostView, Sel.InsertSubviewAtIndex, _clipView, (nint)0); // Below the popups, which are views above it.
+            else
+                M.Void(_hostView, Sel.AddSubview, _clipView);
         }
 
         public WebViewBackendKind BackendKind => WebViewBackendKind.WKWebView;
@@ -1423,10 +1480,11 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
         private void Teardown()
         {
             IsDisposed = true;
+            CloseAlerts();
             if (_webView != 0)
             {
                 // The page loses the keyboard with its view; give it back to the Fuju view rather than to nothing.
-                nint window = M.Id(_webView, Sel.Window);
+                nint window = OperatingSystem.IsMacOS() ? M.Id(_webView, Sel.Window) : 0;
                 if (window != 0)
                 {
                     nint responder = M.Id(window, Sel.FirstResponder);
@@ -1702,7 +1760,13 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
 
         private void ConfigureDevTools(bool enabled)
         {
-            // Inspect Element in the context menu, and Safari's Develop menu for the page (macOS 13.3 and later).
+            // Inspect Element in the context menu, and Safari's Develop menu for the page (macOS 13.3 and iOS 16.4 and
+            // later; the key exists on macOS only).
+            if (Responds(_webView, Sel.SetInspectable))
+                M.Void(_webView, Sel.SetInspectable, enabled ? (byte)1 : (byte)0);
+            if (!OperatingSystem.IsMacOS())
+                return;
+
             nint preferences = M.Id(M.Id(_webView, Sel.Configuration), Sel.Preferences);
             nint value = M.Id(Rt.Class("NSNumber"), Sel.NumberWithBool, enabled ? (byte)1 : (byte)0);
             nint key = NewString("developerExtrasEnabled");
@@ -1714,9 +1778,6 @@ internal sealed unsafe class AppleWKWebViewBackend : IWebViewBackend
             {
                 Rt.Release(key);
             }
-
-            if (Responds(_webView, Sel.SetInspectable))
-                M.Void(_webView, Sel.SetInspectable, enabled ? (byte)1 : (byte)0);
         }
 
         /// <summary>The Fuju content view (<c>FujuView</c>), wherever the window's backdrop has placed it.</summary>

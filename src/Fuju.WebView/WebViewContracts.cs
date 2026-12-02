@@ -337,7 +337,7 @@ public static class WebViewBackends
         }
 
         WebViewBackendKind platformKind = OperatingSystem.IsWindows() ? WebViewBackendKind.WebView2
-            : OperatingSystem.IsMacOS() ? WebViewBackendKind.WKWebView
+            : OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? WebViewBackendKind.WKWebView
             : OperatingSystem.IsLinux() ? WebViewBackendKind.WpeWebKit
             : OperatingSystem.IsBrowser() ? WebViewBackendKind.BrowserIframe
             : WebViewBackendKind.Auto;
@@ -370,7 +370,7 @@ public static class WebViewBackends
     {
         if (OperatingSystem.IsWindows())
             return WindowsWebView2Backend.Instance.IsAvailable ? WindowsWebView2Backend.Instance : null;
-        if (OperatingSystem.IsMacOS())
+        if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS())
             return AppleWKWebViewBackend.Instance.IsAvailable ? AppleWKWebViewBackend.Instance : null;
         if (OperatingSystem.IsLinux())
             return Linux.LinuxWpeBackend.Instance.IsAvailable ? Linux.LinuxWpeBackend.Instance : null;
@@ -396,7 +396,7 @@ public static class WebViewBackends
             return new WebViewEnvironmentInfo(WebViewBackendKind.WebView2, available, description);
         }
 
-        if (OperatingSystem.IsMacOS())
+        if (OperatingSystem.IsMacOS() || OperatingSystem.IsIOS())
         {
             bool available = ProbeLibrary("/System/Library/Frameworks/WebKit.framework/WebKit");
             return new WebViewEnvironmentInfo(
