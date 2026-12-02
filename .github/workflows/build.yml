@@ -1,0 +1,56 @@
+# Builds Fuju.WebView and its sample on each system against Fuju's packages on nuget.org, runs the tests where there
+# are any, and packs the package. Each job's steps are what a contributor runs on that system.
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux x64
+            runner: ubuntu-24.04
+          - system: Linux arm64
+            runner: ubuntu-24.04-arm
+          - system: Windows x64
+            runner: windows-2025
+          - system: macOS arm64
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Fuju.WebView.slnx
+
+      - name: Build
+        run: dotnet build Fuju.WebView.slnx --no-restore
+
+      - name: Test
+        if: hashFiles('tests/**/*.csproj') != ''
+        run: dotnet test --solution Fuju.WebView.slnx --no-build
+
+      - name: Pack
+        run: dotnet pack src/Fuju.WebView -c Release

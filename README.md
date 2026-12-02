@@ -1,0 +1,49 @@
+# Fuju.WebView
+
+Web content in [Fuju](https://github.com/eimsound/Fuju) windows, on each system's own browser engine: a `WebPage`
+navigated and scripted from C#, with what it does as state, and a node that shows it, with one script bridge on every
+system. It works under Native AOT.
+
+| System | Engine |
+|---|---|
+| Windows | WebView2 (the Evergreen runtime the system has) |
+| macOS | WKWebView |
+| Linux | WPE WebKit 2.54 or later, drawn by Fuju under Wayland and X11 |
+
+Where no engine is found the application still starts; `WebViewBackends.DetectEnvironment()` says whether one is
+available and why not.
+
+## Using it
+
+Reference the package from a Fuju application:
+
+```xml
+<PackageReference Include="Fuju.WebView" Version="0.1.0-preview.1" />
+```
+
+```csharp
+var page = new WebPage();
+page.Navigate("https://example.com/");
+return WebViewUI.WebView(page).Height(300);
+```
+
+On Linux, most distributions and the Flatpak runtimes have no WPE WebKit with the API Fuju.WebView needs. An
+application that must show web content there also references `Fuju.WebView.WPE`, which carries the engine beside the
+executable; Fuju.WebView loads it from there before looking on the system.
+
+## The sample
+
+[`samples/WebView`](https://github.com/eimsound/Fuju.WebView/tree/main/samples/WebView) is an application with a
+browser toolbar built from the page's state and an inline HTML document driven through the script bridge:
+
+```sh
+dotnet run --project samples/WebView
+dotnet run --project samples/WebView -p:FujuWebViewWpe=true   # Linux, with the engine from Fuju.WebView.WPE
+```
+
+The repository builds against Fuju's packages on nuget.org, at the version of `Fuju.Sdk` in `global.json`.
+
+## Licence
+
+Apache License 2.0: [LICENSE](https://github.com/eimsound/Fuju.WebView/blob/main/LICENSE) and
+[NOTICE](https://github.com/eimsound/Fuju.WebView/blob/main/NOTICE).

@@ -1,0 +1,64 @@
+# Packs Fuju.WebView and, when asked, publishes it to nuget.org. Started by hand (Actions > Release > Run workflow).
+# The version is FujuWebViewVersionPrefix (Directory.Build.props) with the suffix given ("preview.1"), none for a
+# release, or "dev" with neither. Nothing is published unless "publish" is ticked: the package is kept as the run's
+# "packages" artifact. Publishing needs the repository secret NUGET_API_KEY.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      suffix:
+        description: Version suffix for a preview, such as preview.1 (empty for a release or a dev build)
+        type: string
+        default: ''
+      release:
+        description: A release, without a suffix (FujuRelease=true)
+        type: boolean
+        default: false
+      publish:
+        description: Publish to nuget.org (otherwise only pack)
+        type: boolean
+        default: false
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  release:
+    name: Pack and publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Pack
+        env:
+          SUFFIX: ${{ inputs.suffix }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ -n "$SUFFIX" ] && [ "$RELEASE" = true ]; then echo "::error::Give a suffix or release, not both"; exit 1; fi
+          if [ -n "$SUFFIX" ]; then properties="-p:VersionSuffix=$SUFFIX"
+          elif [ "$RELEASE" = true ]; then properties="-p:FujuRelease=true"
+          else properties=""
+          fi
+          dotnet pack src/Fuju.WebView -c Release $properties
+          ls -l artifacts/package/release >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: artifacts/package/release/*
+          if-no-files-found: error
+
+      # dotnet nuget push sends the .snupkg beside the package to the symbol server.
+      - name: Push
+        if: inputs.publish
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          [ -n "$NUGET_API_KEY" ] || { echo "::error::The repository secret NUGET_API_KEY is not set"; exit 1; }
+          dotnet nuget push "artifacts/package/release/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

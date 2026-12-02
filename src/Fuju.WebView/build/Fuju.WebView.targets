@@ -1,0 +1,19 @@
+<Project>
+
+  <!--
+    DirectPInvoke and native link arguments for Native AOT binaries that consume Fuju.WebView.
+    The Include strings must match the [LibraryImport] library names in WindowsWebView2Backend.cs
+    verbatim.
+  -->
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT' or $(RuntimeIdentifier.StartsWith('win'))">
+    <DirectPInvoke Include="kernel32" />
+    <DirectPInvoke Include="user32" />
+    <DirectPInvoke Include="advapi32" />
+    <DirectPInvoke Include="ole32" />
+
+    <NativeLibrary Include="user32.lib" />
+    <NativeLibrary Include="advapi32.lib" />
+    <NativeLibrary Include="ole32.lib" />
+  </ItemGroup>
+
+</Project>

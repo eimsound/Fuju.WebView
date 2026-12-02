@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fuju.WebView/Fuju.WebView.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/WebView/WebView.csproj" />
+  </Folder>
+</Solution>

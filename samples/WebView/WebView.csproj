@@ -1,0 +1,29 @@
+<Project Sdk="Fuju.Sdk">
+
+  <!--
+    A window with Fuju.WebView: a page with a toolbar the application builds from the page's state, and an inline HTML
+    document driven from C#. Made as an application is: Fuju.Sdk (its version is in global.json) references Fuju,
+    Fuju.Fluent and the platform package of the system the build targets. Run it with dotnet run; publish it as one
+    Native AOT executable with dotnet publish -c Release.
+
+    On Linux the engine is WPE WebKit 2.54 or later from the system. -p:FujuWebViewWpe=true references the
+    Fuju.WebView.WPE package instead, which carries WPE WebKit beside the executable (wpe/), for systems that have no
+    such WPE WebKit; without either, the sample starts and says that no browser engine is available.
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>WebViewSample</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Fuju.WebView/Fuju.WebView.csproj" />
+  </ItemGroup>
+
+  <!-- What the Fuju.WebView package's buildTransitive/ gives an application that references the package. -->
+  <Import Project="../../src/Fuju.WebView/build/Fuju.WebView.targets" />
+
+  <ItemGroup Condition="'$(FujuWebViewWpe)' == 'true' and ($(RuntimeIdentifier.StartsWith('linux')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux'))))">
+    <PackageReference Include="Fuju.WebView.WPE" Version="$(FujuWebViewWpeVersion)" />
+  </ItemGroup>
+
+</Project>

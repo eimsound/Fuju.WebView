@@ -1,0 +1,65 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- All build output goes under ./artifacts so project directories stay clean. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+
+    <!-- Every library must be trim- and AOT-safe; the analyzers' warnings are errors. -->
+    <IsAotCompatible Condition="'$(OutputType)' != 'Exe'">true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!--
+    The version of Fuju's packages this repository builds against: the version of Fuju.Sdk in global.json, which the
+    sample's project SDK needs there, read from it so that it is written in one place.
+  -->
+  <PropertyGroup>
+    <FujuVersion>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)global.json')), '(?s).*"Fuju\.Sdk"\s*:\s*"([^"]+)".*', '$1'))</FujuVersion>
+
+    <!-- The version of Fuju.WebView.WPE the sample references on Linux with -p:FujuWebViewWpe=true. -->
+    <FujuWebViewWpeVersion Condition="'$(FujuWebViewWpeVersion)' == ''">0.1.0-preview.1</FujuWebViewWpeVersion>
+  </PropertyGroup>
+
+  <!--
+    Packages. Nothing is packable unless its project says so, so that dotnet pack of the solution packs Fuju.WebView and
+    not the sample. dotnet pack writes it to artifacts/package/release/. The version applies to the projects under src/:
+    VersionPrefix-dev for local packs; -p:VersionSuffix=preview.1 for a preview, -p:FujuRelease=true for a release.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <FujuWebViewVersionPrefix>0.1.0</FujuWebViewVersionPrefix>
+    <FujuWebViewVersionSuffix Condition="'$(FujuRelease)' != 'true'">dev</FujuWebViewVersionSuffix>
+    <FujuWebViewVersionSuffix Condition="'$(VersionSuffix)' != ''">$(VersionSuffix)</FujuWebViewVersionSuffix>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/').StartsWith('src/'))">
+    <VersionPrefix>$(FujuWebViewVersionPrefix)</VersionPrefix>
+    <VersionSuffix>$(FujuWebViewVersionSuffix)</VersionSuffix>
+
+    <Authors>Fuju contributors</Authors>
+    <Copyright>Copyright 2026 Tryanks</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/eimsound/Fuju.WebView</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/eimsound/Fuju.WebView</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+
+    <!-- Symbols in a .snupkg beside the package; source link from the SDK, with deterministic paths in CI. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>
