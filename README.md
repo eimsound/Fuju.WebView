@@ -34,10 +34,10 @@ On Linux, most distributions and the Flatpak runtimes have no WPE WebKit with th
 application that must show web content there also references `Fuju.WebView.WPE`, which carries the engine beside the
 executable; Fuju.WebView loads it from there before looking on the system.
 
-On iOS and Android the page is a system view above the window's content, as on macOS and Windows. Fuju's popups are
-above it on iOS; on Android they are below it where they overlap. A page's alert, confirm and prompt are the system's
-alerts. On Android the package adds the internet permission to the application; a file input does nothing, the zoom
-factor is the document's CSS zoom, and a successful navigation reports no status code.
+On iOS and Android the page is a system view above the window's content, as on macOS and Windows; Fuju's popups are
+above it, and a touch on it closes them. A page's alert, confirm and prompt are the system's alerts. On Android the
+package adds the internet permission to the application; a file input does nothing, the zoom factor is the document's
+CSS zoom, and a successful navigation reports no status code.
 
 ## The sample
 
