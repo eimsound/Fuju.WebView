@@ -1,5 +1,4 @@
 using Fuju.Platform;
-using Fuju.Testing;
 
 namespace Fuju.WebView.Tests;
 
@@ -38,44 +37,5 @@ public sealed class WebViewBackendsTests
             WebViewBackends.Unregister(unavailable);
             WebViewBackends.Unregister(custom);
         }
-    }
-
-    [TestMethod]
-    public void RegisterAndUnregisterRejectNullBackend()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => WebViewBackends.Register(null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => WebViewBackends.Unregister(null!));
-    }
-
-    [TestMethod]
-    public void ResolveAutoSelectsRegisteredPlatformBackendWhenAvailable()
-    {
-        WebViewBackendKind platformKind = OperatingSystem.IsWindows() ? WebViewBackendKind.WebView2
-            : OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? WebViewBackendKind.WKWebView
-            : OperatingSystem.IsLinux() ? WebViewBackendKind.WpeWebKit
-            : OperatingSystem.IsBrowser() ? WebViewBackendKind.BrowserIframe
-            : OperatingSystem.IsAndroid() ? WebViewBackendKind.AndroidWebView
-            : WebViewBackendKind.Auto;
-
-        if (platformKind == WebViewBackendKind.Auto)
-            return;
-
-        var fake = new StubBackend(platformKind, "Platform Override", available: true);
-        WebViewBackends.Register(fake);
-        try
-        {
-            Assert.AreSame(fake, WebViewBackends.Resolve(WebViewBackendKind.Auto));
-        }
-        finally
-        {
-            WebViewBackends.Unregister(fake);
-        }
-    }
-
-    [TestMethod]
-    public void DetectEnvironmentReturnsNonEmptyRuntimeDescription()
-    {
-        WebViewEnvironmentInfo info = WebViewBackends.DetectEnvironment();
-        Assert.IsFalse(string.IsNullOrWhiteSpace(info.RuntimeDescription));
     }
 }

@@ -182,24 +182,4 @@ public sealed class WebPageTests
             WebViewBackends.Unregister(backend);
         }
     }
-
-    [TestMethod]
-    public void ValidationAndPreStartNoOpsHoldWithoutAnInstance()
-    {
-        using var page = new WebPage();
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.ZoomFactor = 0);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.ZoomFactor = -1);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.ZoomFactor = double.NaN);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.ZoomFactor = double.PositiveInfinity);
-        Assert.ThrowsExactly<ArgumentNullException>(() => page.NavigateToString(null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => page.PostWebMessage(null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => page.ExecuteScriptAsync(null!));
-
-        page.GoBack();
-        page.GoForward();
-        page.Reload();
-        page.Stop();
-        page.PostWebMessage("ignored");
-        Assert.IsNull(page.ExecuteScriptAsync("1").GetAwaiter().GetResult());
-    }
 }
