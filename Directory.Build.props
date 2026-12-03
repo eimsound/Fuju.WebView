@@ -62,4 +62,12 @@
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
+  <!-- The release notes nuget.org shows: the commits up to the one the package is made from, newest first. -->
+  <Target Name="FujuWebViewReleaseNotes" BeforeTargets="GenerateNuspec" DependsOnTargets="InitializeSourceControlInformation"
+          Condition="'$(IsPackable)' == 'true' and '$(PackageReleaseNotes)' == ''">
+    <PropertyGroup Condition="'$(SourceRevisionId)' != ''">
+      <PackageReleaseNotes>The changes up to this version, newest first: https://github.com/eimsound/Fuju.WebView/commits/$(SourceRevisionId)</PackageReleaseNotes>
+    </PropertyGroup>
+  </Target>
+
 </Project>

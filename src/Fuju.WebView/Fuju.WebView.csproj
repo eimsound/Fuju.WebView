@@ -12,7 +12,7 @@
     <RootNamespace>Fuju.WebView</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
-    <PackageTags>ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland;browser;wasm;ios;android</PackageTags>
+    <PackageTags>fuju;ui;gui;native-aot;webview;webview2;wkwebview;wpe;webkit;wayland;browser;wasm;ios;android</PackageTags>
     <Description>Web content in Fuju: a WebPage navigated and scripted from C# with what it does as state, and a WebViewNode that shows it, on the system's engine (WebView2 on Windows, WKWebView on macOS and iOS, WPE WebKit 2.54+ on Linux, the system WebView on Android, HTML iframe in the browser), with a script bridge the same on each, and pluggable backends. Works under Native AOT.</Description>
 
     <!-- Fuju's checks for its own assemblies (Native AOT constructs, public API names, design values), from the Fuju package's analyzers. -->

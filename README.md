@@ -20,8 +20,8 @@ available and why not.
 
 Reference the package from a Fuju application:
 
-```xml
-<PackageReference Include="Fuju.WebView" Version="0.1.0-preview.1" />
+```sh
+dotnet add package Fuju.WebView --prerelease
 ```
 
 ```csharp
