@@ -1,0 +1,17 @@
+<Project Sdk="MSTest.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <_FujuNativeRid>$(RuntimeIdentifier)</_FujuNativeRid>
+    <_FujuNativeRid Condition="'$(_FujuNativeRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</_FujuNativeRid>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Fuju.Native.$(_FujuNativeRid)" Version="$(FujuVersion)" />
+    <PackageReference Include="Fuju.Testing" Version="$(FujuVersion)" />
+    <ProjectReference Include="../../src/Fuju.WebView/Fuju.WebView.csproj" AdditionalProperties="TargetFramework=net11.0" />
+  </ItemGroup>
+
+</Project>

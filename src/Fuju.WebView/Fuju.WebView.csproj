@@ -36,6 +36,10 @@
     <AdditionalFiles Include="build/*.targets" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fuju.WebView.Tests" />
+  </ItemGroup>
+
   <!--
     In the package: build/ as buildTransitive/, so that executables referencing it directly or through another project
     import Fuju.WebView.targets; the licence, NOTICE and README at the root.

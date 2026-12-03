@@ -5,4 +5,7 @@
   <Folder Name="/samples/">
     <Project Path="samples/WebView/WebView.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fuju.WebView.Tests/Fuju.WebView.Tests.csproj" />
+  </Folder>
 </Solution>
