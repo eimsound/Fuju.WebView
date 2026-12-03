@@ -154,10 +154,10 @@ public sealed class WebPage : Observable, IDisposable
         }
     }
 
-    /// <summary>Goes back a page.</summary>
+    /// <summary>Goes back a page. In a browser, where a page keeps no history, does nothing.</summary>
     public void GoBack() => _instance?.GoBack();
 
-    /// <summary>Goes forward a page.</summary>
+    /// <summary>Goes forward a page. In a browser, where a page keeps no history, does nothing.</summary>
     public void GoForward() => _instance?.GoForward();
 
     /// <summary>Loads the page again.</summary>

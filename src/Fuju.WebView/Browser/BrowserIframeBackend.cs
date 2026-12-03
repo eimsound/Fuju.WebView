@@ -348,16 +348,14 @@ internal sealed unsafe class BrowserIframeInstance : IClippedWebViewInstance
             BrowserWebView.fuju_webview_navigate_html(_id, ptr, html.Length);
     }
 
+    // A frame has no history of its own: its history object walks the whole tab's, so going back from the frame could
+    // take the application's page away. The application keeps its own list of the addresses it navigated to.
     public void GoBack()
     {
-        if (!_disposed)
-            BrowserWebView.fuju_webview_go_back(_id);
     }
 
     public void GoForward()
     {
-        if (!_disposed)
-            BrowserWebView.fuju_webview_go_forward(_id);
     }
 
     public void Reload()

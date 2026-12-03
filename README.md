@@ -39,6 +39,11 @@ above it, and a touch on it closes them. A page's alert, confirm and prompt are 
 package adds the internet permission to the application; a file input does nothing, the zoom factor is the document's
 CSS zoom, and a successful navigation reports no status code.
 
+In a browser a page keeps no history: a frame's history is the whole tab's, so `CanGoBack` and `CanGoForward` stay
+false and `GoBack` and `GoForward` do nothing. An application that wants back and forward keeps its own list of the
+addresses `NavigationCompleted` reports and navigates to them again. When the user follows a link inside a page from
+another origin, the browser does not say where it went: `NavigationCompleted` reports the address that was asked for.
+
 ## The sample
 
 [`samples/WebView`](https://github.com/eimsound/Fuju.WebView/tree/main/samples/WebView) is an application with a

@@ -343,20 +343,6 @@ addToLibrary({
     v.iframe.srcdoc = v.enableJavaScript ? FujuWebView.injectBridge(html) : html;
   }),
 
-  fuju_webview_go_back__deps: ['$FujuWebView'],
-  fuju_webview_go_back: (id) => {
-    const v = FujuWebView.views.get(id);
-    if (!v || v.disposed) return;
-    try { if (v.iframe.contentWindow) v.iframe.contentWindow.history.back(); } catch (_) { }
-  },
-
-  fuju_webview_go_forward__deps: ['$FujuWebView'],
-  fuju_webview_go_forward: (id) => {
-    const v = FujuWebView.views.get(id);
-    if (!v || v.disposed) return;
-    try { if (v.iframe.contentWindow) v.iframe.contentWindow.history.forward(); } catch (_) { }
-  },
-
   fuju_webview_reload__deps: ['$FujuWebView'],
   fuju_webview_reload: (id) => {
     const v = FujuWebView.views.get(id);

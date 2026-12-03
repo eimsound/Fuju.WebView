@@ -38,12 +38,6 @@ internal static unsafe class BrowserWebView
     public static extern void fuju_webview_navigate_html(int id, char* html, int htmlLength);
 
     [DllImport(Library)]
-    public static extern void fuju_webview_go_back(int id);
-
-    [DllImport(Library)]
-    public static extern void fuju_webview_go_forward(int id);
-
-    [DllImport(Library)]
     public static extern void fuju_webview_reload(int id);
 
     [DllImport(Library)]
