@@ -74,8 +74,9 @@ public sealed class WebPageTests
         page.Navigate("data:text/plain,hello");
         Assert.AreEqual("data", page.Uri!.Scheme);
 
-        page.Navigate("/tmp/page.html");
-        Assert.AreEqual(new Uri("file:///tmp/page.html"), page.Uri);
+        string localPath = OperatingSystem.IsWindows() ? @"C:\tmp\page.html" : "/tmp/page.html";
+        page.Navigate(localPath);
+        Assert.AreEqual(new Uri(OperatingSystem.IsWindows() ? "file:///C:/tmp/page.html" : "file:///tmp/page.html"), page.Uri);
 
         Assert.ThrowsExactly<UriFormatException>(() => page.Navigate(""));
         Assert.ThrowsExactly<UriFormatException>(() => page.Navigate("   "));
