@@ -4,7 +4,7 @@
     "rollForward": "latestFeature"
   },
   "msbuild-sdks": {
-    "Fuju.Sdk": "0.1.0-preview.6",
+    "Fuju.Sdk": "0.1.0-preview.11",
     "MSTest.Sdk": "4.5.3"
   },
   "test": {

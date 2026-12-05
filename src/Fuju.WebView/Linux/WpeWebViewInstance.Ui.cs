@@ -208,13 +208,13 @@ internal sealed partial class WpeWebViewInstance
         var paths = new List<string>();
         try
         {
-            var options = new FileDialogOptions { Owner = _window };
+            var options = new FilePickerOptions { Owner = _window };
             FileItem[] files = IsMultipleChoice(request)
-                ? await FileDialog.OpenMany(options)
-                : await FileDialog.Open(options) is { } one ? [one] : [];
+                ? await FilePicker.PickFiles(options)
+                : await FilePicker.PickFile(options) is { } one ? [one] : [];
             foreach (FileItem file in files)
             {
-                if (file.Path is { } path)
+                if (file.LocalPath is { } path)
                     paths.Add(path);
             }
         }
