@@ -41,9 +41,8 @@ Everything else is **development activity**: do it, use what it tells you, leave
   controls through the accessibility interface or UI Automation, read the result back, put a real host or service in
   a throwaway container instead of trusting a stand-in you wrote. This has found real defects every time. It is
   development activity: none of it is committed.
-- **What cannot be driven is done when it is written.** Other OS versions, real hardware, how something looks: finish,
-  say in a sentence or two what was not checked, and move on. Work is treated as correct until someone shows it is
-  not; the owner reports what breaks, and it is fixed then.
+- **Report missing automated checks only.** Name a relevant test that could not run and why. Leave visual checks
+  and checks requiring physical hardware out of reports and task lists unless the owner requests them.
 - **Trust a result once.** A run that passed is not repeated by the next person to look at the same code.
 
 ## Behaviour on each system
@@ -88,8 +87,7 @@ it.
   what is deleted for good) with a recommendation, and carry on with everything that does not depend on the answer.
 - **Say so when the owner's instruction conflicts with a principle of theirs**; agreeing with a mistake costs more
   than the correction.
-- **Report plainly and briefly**: the conclusion first, then what changed, then what was not checked. A possible
-  problem that has not happened is mentioned once, in a line, and does not hold anything up.
+- **Report plainly and briefly.** Give the conclusion first, then the changes and the results of relevant checks.
 
 ## Where to look
 
