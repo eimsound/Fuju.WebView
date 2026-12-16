@@ -23,7 +23,8 @@ namespace Fuju.WebView;
 /// <para>
 /// <b>Hosting.</b> The views go into the activity's content layout, right after the Fuju surface. Like every embedded
 /// native view, the page is drawn above everything Fuju draws in the window, its popups included. Touches on the page,
-/// its text input and its own dialogs (alert, confirm, prompt) are the WebView's.
+/// its text input and its own dialogs (alert, confirm, prompt) are the WebView's. A file input opens Android's
+/// document picker. Only documents the user granted read access to go back to the page.
 /// </para>
 /// <para>
 /// <b>Script bridge.</b> AndroidX WebKit adds the <see cref="WebViewBridge"/> script at document start and a web message
@@ -31,7 +32,7 @@ namespace Fuju.WebView;
 /// the other systems. On a WebView too old for either feature the bridge is absent: the page's messages do not arrive.
 /// </para>
 /// <para>
-/// <b>Limits.</b> The status code of a successful navigation is not known (it is zero); a file input does nothing; the
+/// <b>Limits.</b> The status code of a successful navigation is not known (it is zero); the
 /// zoom factor is the document's CSS zoom; <see cref="WebViewOptions.UserDataFolder"/> is ignored, the profile being the
 /// application's own; developer tools are enabled for every WebView of the process at once.
 /// </para>
@@ -96,6 +97,7 @@ internal sealed class AndroidWebViewInstance : IClippedWebViewInstance
     private readonly List<ScriptCallback> _pendingScripts = [];
     private FrameLayout? _clip;
     private NativeWebView? _webView;
+    private string? _fileRequest;
 
     private Rect _viewportBounds;
     private Rect _visibleClipBounds;
@@ -300,6 +302,7 @@ internal sealed class AndroidWebViewInstance : IClippedWebViewInstance
         if (_webView is not { } webView)
             return;
         _webView = null;
+        FileChooserActivity.Cancel(_fileRequest);
         webView.StopLoading();
         webView.SetWebViewClient(new WebViewClient());
         webView.SetWebChromeClient(null);
@@ -368,6 +371,7 @@ internal sealed class AndroidWebViewInstance : IClippedWebViewInstance
 
     private void OnPageStarted()
     {
+        FileChooserActivity.Cancel(_fileRequest);
         _loading = true;
         _error = null;
         _statusCode = 0;
@@ -567,6 +571,18 @@ internal sealed class AndroidWebViewInstance : IClippedWebViewInstance
 
     private sealed class Chrome(AndroidWebViewInstance owner) : WebChromeClient
     {
+        public override bool OnShowFileChooser(NativeWebView? webView, IValueCallback? filePathCallback, FileChooserParams? fileChooserParams)
+        {
+            if (webView != owner._webView || webView?.Context is not Android.App.Activity activity || owner.IsDisposed ||
+                filePathCallback is null || fileChooserParams is null ||
+                fileChooserParams.Mode is not (ChromeFileChooserMode.Open or ChromeFileChooserMode.OpenMultiple))
+                return false;
+
+            FileChooserActivity.Cancel(owner._fileRequest);
+            owner._fileRequest = FileChooserActivity.Choose(activity, filePathCallback, fileChooserParams);
+            return true;
+        }
+
         public override void OnReceivedTitle(NativeWebView? view, string? title)
         {
             if (view == owner._webView)

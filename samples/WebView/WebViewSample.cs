@@ -77,6 +77,9 @@ sealed partial class HtmlAndScriptBridge : Component
         """
         <!doctype html>
         <html><head><title>Inline document</title></head><body><h2>Fuju WebView</h2><p>Inline document ready.</p>
+        <label>Choose documents <input type="file" multiple accept="text/plain,application/pdf"
+            onchange="document.querySelector('output').textContent = Array.from(this.files, file => file.name).join(', ')"></label>
+        <output></output>
         <script>window.chrome.webview.addEventListener('message', e => window.chrome.webview.postMessage('pong: ' + JSON.stringify(e.data)));</script>
         </body></html>
         """;

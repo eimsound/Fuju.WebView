@@ -36,8 +36,10 @@ executable; Fuju.WebView loads it from there before looking on the system.
 
 On iOS and Android the page is a system view above the window's content, as on macOS and Windows; Fuju's popups are
 above it, and a touch on it closes them. A page's alert, confirm and prompt are the system's alerts. On Android the
-package adds the internet permission to the application; a file input does nothing, the zoom factor is the document's
-CSS zoom, and a successful navigation reports no status code.
+package adds the internet permission to the application. An HTML file input opens the system document picker with
+its accepted file types and supports multiple selection. Cancelling, navigating away or closing the view completes
+a pending selection without files. The zoom factor is the document's CSS zoom and a successful navigation reports
+no status code.
 
 In a browser a page keeps no history: a frame's history is the whole tab's, so `CanGoBack` and `CanGoForward` stay
 false and `GoBack` and `GoForward` do nothing. An application that wants back and forward keeps its own list of the
