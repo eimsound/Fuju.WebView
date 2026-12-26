@@ -32,7 +32,7 @@ jobs:
           - system: Windows x64
             runner: windows-2025
           - system: macOS arm64
-            runner: xcode-27
+            runner: macos-26
     runs-on: ${{ matrix.runner }}
     env:
       FujuWebViewAndroid: ${{ matrix.android && 'true' || 'false' }}
