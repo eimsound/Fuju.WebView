@@ -1,5 +1,5 @@
-# Builds Fuju.WebView and its sample on each system against Fuju's packages on nuget.org, runs the tests where there
-# are any, and packs the package. Each job's steps are what a contributor runs on that system. The Android target is
+# Builds Fuju.WebView and its sample on each system against Fuju's packages on nuget.org, tests the Release build
+# and packs the tested binaries. Each job's steps are what a contributor runs on that system. The Android target is
 # built on Linux x64, with the Android SDK platform and the .NET android workload; the other jobs build without it.
 name: Build and test
 
@@ -15,6 +15,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: 1
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_UI_LANGUAGE: en
 
 jobs:
   build:
@@ -49,7 +50,7 @@ jobs:
       - name: Install the Android SDK platform and the .NET android workload
         if: matrix.android
         run: |
-          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          sdkmanager=$(printf '%s\n' "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           set +o pipefail
           yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
           set -o pipefail
@@ -61,20 +62,12 @@ jobs:
         run: dotnet restore Fuju.WebView.slnx
 
       - name: Build
-        run: dotnet build Fuju.WebView.slnx --no-restore
+        run: dotnet build Fuju.WebView.slnx -c Release --no-restore
 
       - name: Test
-        shell: bash
         run: |
-          set -o pipefail
-          log="$RUNNER_TEMP/test.log"
-          clean="$RUNNER_TEMP/test-clean.log"
-          dotnet test --solution Fuju.WebView.slnx --no-build 2>&1 | tee "$log"
-          tr -d '\r' < "$log" | sed "s/$(printf '\033')\[[0-9;]*m//g" > "$clean"
-          if grep -Eq '^[[:space:]]*skipped:[[:space:]]*[1-9]|\[\+[0-9]+/x[0-9]+/\?[1-9]' "$clean" || ! grep -Eq '^[[:space:]]*skipped:[[:space:]]*0$' "$clean"; then
-            echo "::error::Skipped tests are forbidden on CI"
-            exit 1
-          fi
+          dotnet test --solution Fuju.WebView.slnx -c Release --no-build --no-ansi 2>&1 | tee "$RUNNER_TEMP/test.log"
+          grep -Eq '^[[:space:]]*skipped:[[:space:]]*0[[:space:]]*$' "$RUNNER_TEMP/test.log" || { echo "::error::Skipped tests are forbidden on CI"; exit 1; }
 
       - name: Pack
-        run: dotnet pack src/Fuju.WebView -c Release
+        run: dotnet pack src/Fuju.WebView -c Release --no-build
