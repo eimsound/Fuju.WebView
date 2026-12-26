@@ -11,19 +11,10 @@ public sealed class BridgeAndSupportTests
     [TestMethod]
     public void PostMessageScriptDistinguishesJsonObjectsFromStringsAndEscapesSpecialChars()
     {
-        string jsonCall = WebViewBridge.PostMessageScript(" {\"ok\":true}");
-        Assert.Contains(",true);", jsonCall);
-        Assert.Contains("\\\"ok\\\":true", jsonCall);
-
-        string arrayCall = WebViewBridge.PostMessageScript("[1,2]");
-        Assert.Contains(",true);", arrayCall);
-
-        string textCall = WebViewBridge.PostMessageScript("line1\n\"line2\"\u2028\u2029\\end");
-        Assert.Contains(",false);", textCall);
-        Assert.Contains("\\n", textCall);
-        Assert.Contains("\\u2028", textCall);
-        Assert.Contains("\\u2029", textCall);
-        Assert.Contains("\\\\end", textCall);
+        Assert.Contains("""(" {\"ok\":true}",true)""", WebViewBridge.PostMessageScript(" {\"ok\":true}"));
+        Assert.Contains("""("[1,2]",true)""", WebViewBridge.PostMessageScript("[1,2]"));
+        Assert.Contains("""("line1\n\"line2\"\u2028\u2029\\end",false)""",
+            WebViewBridge.PostMessageScript("line1\n\"line2\"\u2028\u2029\\end"));
     }
 
     [TestMethod]
