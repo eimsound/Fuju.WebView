@@ -3,7 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <IsAotCompatible>false</IsAotCompatible>
+    <!-- The tests run as a Native AOT executable, the form an application ships in (dotnet publish). -->
+    <PublishAot>true</PublishAot>
     <_FujuNativeRid>$(RuntimeIdentifier)</_FujuNativeRid>
     <_FujuNativeRid Condition="'$(_FujuNativeRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</_FujuNativeRid>
   </PropertyGroup>
