@@ -1227,6 +1227,8 @@ internal sealed unsafe partial class WindowsWebView2Backend : IWebViewBackend
             if (_hostHwnd == 0)
                 return;
 
+            // A window is placed in whole pixels. Each edge goes to the nearest one, as WPF's HwndHost puts it, so that two
+            // areas that touch still do, and the page, which is above the window's content, covers no pixel beside it.
             float s = _scale;
             int vpLeft = (int)MathF.Round(_viewportBounds.X * s);
             int vpTop = (int)MathF.Round(_viewportBounds.Y * s);

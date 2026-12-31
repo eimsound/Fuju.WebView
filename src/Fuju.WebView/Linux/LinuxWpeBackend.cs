@@ -343,6 +343,7 @@ internal sealed unsafe partial class WpeWebViewInstance : ICompositedWebViewInst
     {
         if (IsDisposed)
             return;
+        // Whole already: the node asks for CompositedWebViewSurface.PageSize.
         int width = Math.Max(1, (int)MathF.Round(logicalBounds.Width));
         int height = Math.Max(1, (int)MathF.Round(logicalBounds.Height));
         double resolvedScale = scale > 0 && float.IsFinite(scale) ? scale : 1.0;

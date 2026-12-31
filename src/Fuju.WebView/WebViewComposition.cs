@@ -93,6 +93,16 @@ internal sealed class CompositedWebViewSurface : Layout, ICompositedWebViewSurfa
             .OnFocusChanged(focused => _instance.OnFocusChanged(focused));
     }
 
+    /// <summary>
+    /// The size of the page shown in an area: the engine lays a page out in whole logical pixels, and the area's last
+    /// fraction of one shows the start of the page's last pixel.
+    /// </summary>
+    public static Size PageSize(Size area)
+    {
+        const float Tolerance = 0.01f; // Ours: a width that is whole but for the rounding of its arithmetic is whole.
+        return new Size(MathF.Ceiling(area.Width - Tolerance), MathF.Ceiling(area.Height - Tolerance));
+    }
+
     TextInputPurpose ITextInputTarget.Purpose => TextInputPurpose.Text;
 
     Rect ITextInputTarget.CaretBounds => _instance.CaretBounds;
@@ -182,8 +192,14 @@ internal sealed class CompositedWebViewSurface : Layout, ICompositedWebViewSurfa
     protected override void PaintContent(PaintContext context)
     {
         base.PaintContent(context);
-        if (_instance.TakeFrame() is { IsDisposed: false } frame)
-            context.DrawImage(frame, new Rect(0, 0, Bounds.Width, Bounds.Height));
+        if (_instance.TakeFrame() is not { IsDisposed: false } frame)
+            return;
+        var area = new Rect(default, Bounds.Size);
+        Size page = PageSize(area.Size); // Not the area's: a frame a fraction narrower than the page would blur its text.
+        if (!context.PushClip(area, default))
+            return;
+        context.DrawImage(frame, new Rect(default, page));
+        context.PopClip();
     }
 
     void ITextInputTarget.OnTextInput(ReadOnlySpan<char> text) => _instance.OnTextInput(text);

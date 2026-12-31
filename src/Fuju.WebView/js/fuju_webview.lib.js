@@ -182,6 +182,7 @@ addToLibrary({
         return;
       }
       const zoom = v.zoom > 0 ? v.zoom : 1;
+      // Fractions of a CSS pixel are left to the browser, which puts a box's edges on the nearest device pixels itself.
       v.clipEl.style.display = 'block';
       v.clipEl.style.left = c.x + 'px';
       v.clipEl.style.top = c.y + 'px';

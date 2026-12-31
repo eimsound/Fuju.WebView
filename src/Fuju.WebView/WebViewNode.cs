@@ -106,7 +106,7 @@ public sealed class WebViewNode : Layout
         Rect clip = VisibleClip(bounds);
         // Frames drawn in the area go through the transforms above it with the area: the page keeps the area's own size.
         if (_instance is ICompositedWebViewInstance)
-            bounds = new Rect(bounds.X, bounds.Y, Bounds.Width, Bounds.Height);
+            bounds = new Rect(bounds.Origin, CompositedWebViewSurface.PageSize(Bounds.Size));
         ApplyNativeBounds(bounds, clip, WindowHost!.Scale);
         if (shown)
             Show(true); // Once it is in its place.

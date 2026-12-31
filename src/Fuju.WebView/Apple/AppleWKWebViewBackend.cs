@@ -1196,6 +1196,7 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
 
         private Rect _viewportBounds;
         private Rect _visibleClipBounds;
+        private float _scale = 1;
         private bool _visible = true;
 
         private bool _expectingInlineHtml;
@@ -1445,6 +1446,7 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
                 return;
             _viewportBounds = viewportBounds;
             _visibleClipBounds = visibleClipBounds;
+            _scale = scale > 0 && float.IsFinite(scale) ? scale : 1;
             ApplyGeometryAndVisibility();
         }
 
@@ -1545,15 +1547,29 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
 
         // ---- Geometry ----
 
+        /// <summary>
+        /// An edge at the nearest device pixel, as <c>-[NSView backingAlignedRect:options:]</c> with
+        /// <c>NSAlignAllEdgesNearest</c> puts it. A view may stand between two pixels, but WebKit has drawn the page in whole
+        /// ones by then, and Core Animation would blur its text to move it by a fraction.
+        /// </summary>
+        private float Align(float edge) => MathF.Round(edge * _scale) / _scale;
+
+        private Rect Align(Rect bounds)
+        {
+            float left = Align(bounds.X), top = Align(bounds.Y);
+            return new Rect(left, top, Align(bounds.Right) - left, Align(bounds.Bottom) - top);
+        }
+
         private void ApplyGeometryAndVisibility()
         {
             if (_clipView == 0)
                 return;
 
-            float left = MathF.Max(_viewportBounds.X, _visibleClipBounds.X);
-            float top = MathF.Max(_viewportBounds.Y, _visibleClipBounds.Y);
-            float right = MathF.Min(_viewportBounds.Right, _visibleClipBounds.Right);
-            float bottom = MathF.Min(_viewportBounds.Bottom, _visibleClipBounds.Bottom);
+            Rect viewport = Align(_viewportBounds), clip = Align(_visibleClipBounds);
+            float left = MathF.Max(viewport.X, clip.X);
+            float top = MathF.Max(viewport.Y, clip.Y);
+            float right = MathF.Min(viewport.Right, clip.Right);
+            float bottom = MathF.Min(viewport.Bottom, clip.Bottom);
             float width = right - left;
             float height = bottom - top;
 
@@ -1566,10 +1582,10 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
 
             M.Void(_clipView, Sel.SetFrame, new CGRect(left, top, width, height));
             M.Void(_webView, Sel.SetFrame, new CGRect(
-                _viewportBounds.X - left,
-                _viewportBounds.Y - top,
-                _viewportBounds.Width,
-                _viewportBounds.Height));
+                viewport.X - left,
+                viewport.Y - top,
+                viewport.Width,
+                viewport.Height));
             M.Void(_clipView, Sel.SetHidden, (byte)0);
         }
 

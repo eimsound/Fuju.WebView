@@ -251,6 +251,26 @@ public sealed class CompositedWebViewTests
         Assert.IsTrue(backend.Instance.IsVisible);
     }
 
+    // An engine that draws its page in whole logical pixels fills an area that ends inside one, and its frame is not
+    // squeezed into the area.
+    [TestMethod]
+    public void APageDrawnInAnAreaOfAFractionalSizeIsWholeAndCutOff()
+    {
+        using var backend = new TestBackend<CompositedFakeInstance>(_ => new CompositedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        using var ui = UITest.Mount(() => Column(WebViewUI.WebView(page).Width(200.4f).Height(100.25f)), new Size(640, 480));
+        CompositedFakeInstance instance = backend.Instance;
+        Assert.AreEqual(new Size(201, 101), instance.SetTo.Size);
+
+        using var bitmap = new Bitmap(1, 1, [255, 0, 0, 255]);
+        instance.NextFrame = bitmap;
+        instance.Surface!.InvalidateFrame();
+        ui.RunUntilIdle();
+        Rect drawn = ui.Scene.PolySprites[0].Bounds;
+        Assert.AreEqual(201f, drawn.Width, 0.01f);
+        Assert.AreEqual(101f, drawn.Height, 0.01f);
+    }
+
     // Frames drawn in the area are scaled with it: the page keeps the area's own size, and its menu and the wheel are at
     // the page's own points.
     [TestMethod]

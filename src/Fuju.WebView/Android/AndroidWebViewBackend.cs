@@ -345,6 +345,8 @@ internal sealed class AndroidWebViewInstance : IClippedWebViewInstance
         clip.Visibility = ViewStates.Visible;
     }
 
+    // A view is laid out in whole pixels. Each edge goes to the nearest one, as Android's own dimensions and Compose's
+    // AndroidView do, so that two areas that touch still do.
     private int Px(float logical) => (int)MathF.Round(logical * _scale);
 
     private void ApplyZoom()
