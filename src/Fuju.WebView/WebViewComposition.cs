@@ -124,8 +124,7 @@ internal sealed class CompositedWebViewSurface : Layout, ICompositedWebViewSurfa
         _menuAnchor = anchor;
         _menuClosed = closed;
         MenuBehaviour menu = MenuBehaviour.Of(anchor)!;
-        Rect bounds = BoundsInWindow;
-        menu.OpenAt(new Point(bounds.X + at.X, bounds.Y + at.Y));
+        menu.OpenAt(PointToWindow(at));
         _menuWatch = Effect.Start(() =>
         {
             if (!menu.IsOpen)
@@ -208,8 +207,7 @@ internal sealed class CompositedWebViewSurface : Layout, ICompositedWebViewSurfa
 
     private void OnScrolled(ScrollEventArgs e)
     {
-        Rect bounds = BoundsInWindow;
-        _instance.OnScroll(e.DeltaX, e.DeltaY, e.IsPrecise, new Point(e.Position.X - bounds.X, e.Position.Y - bounds.Y), e.Modifiers);
+        _instance.OnScroll(e.DeltaX, e.DeltaY, e.IsPrecise, PointFromWindow(e.Position), e.Modifiers);
         e.Handled = true;
     }
 

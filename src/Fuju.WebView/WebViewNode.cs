@@ -20,11 +20,9 @@ public sealed class WebViewNode : Layout
 
     private readonly Signal<ICompositedWebViewInstance?> _composited = new(null);
     private IWebViewInstance? _instance;
-    private Effect? _boundsEffect;
     private Rect _lastBounds;
     private Rect _lastClip;
     private float _lastAppliedScale;
-    private float _scale = 1f;
 
     internal WebViewNode(WebPage page)
     {
@@ -57,18 +55,7 @@ public sealed class WebViewNode : Layout
         _lastClip = default;
         _lastAppliedScale = 0;
         _composited.Value = instance as ICompositedWebViewInstance;
-        AppWindow window = host.AppWindow;
-        _boundsEffect = Effect.Start(() =>
-        {
-            _ = window.Size;
-            for (Node? ancestor = Parent; ancestor is not null; ancestor = ancestor.Parent)
-            {
-                if (ancestor is Scroller scroller)
-                    _ = scroller.ScrollOffset;
-            }
-
-            UpdateNativeBounds();
-        });
+        Placement.Follow(host, this);
         instance.SetVisible(IsVisible);
         InvalidateLayout();
     }
@@ -76,6 +63,8 @@ public sealed class WebViewNode : Layout
     /// <inheritdoc/>
     protected override void OnUnmount()
     {
+        if (WindowHost is { } host)
+            Placement.Leave(host, this);
         Disconnect();
         Page.Hide(this);
         base.OnUnmount();
@@ -84,8 +73,6 @@ public sealed class WebViewNode : Layout
     /// <summary>The page's engine stopped or went to another web view: show nothing.</summary>
     internal void Disconnect()
     {
-        _boundsEffect?.Dispose();
-        _boundsEffect = null;
         _instance = null;
         _composited.Value = null;
     }
@@ -103,36 +90,20 @@ public sealed class WebViewNode : Layout
             child.Place(0, 0);
         }
 
-        UpdateNativeBounds();
         return own;
     }
 
-    /// <inheritdoc/>
-    protected override void PaintContent(PaintContext context)
-    {
-        base.PaintContent(context);
-        _scale = context.Scale;
-        if (_instance is not null && IsMounted)
-        {
-            var bounds = new Rect(context.Origin.X, context.Origin.Y, Bounds.Width, Bounds.Height);
-            ApplyNativeBounds(bounds, VisibleClip(bounds), context.Scale);
-        }
-    }
-
+    /// <summary>Puts the engine's view where the area is drawn now.</summary>
     private void UpdateNativeBounds()
     {
         if (_instance is null || !IsMounted)
             return;
-        float x = 0;
-        float y = 0;
-        for (Node? node = this; node is not null; node = node.Parent)
-        {
-            x += node.Bounds.X;
-            y += node.Bounds.Y;
-        }
-
-        var bounds = new Rect(x, y, Bounds.Width, Bounds.Height);
-        ApplyNativeBounds(bounds, VisibleClip(bounds), _scale);
+        Rect bounds = BoundsInWindow;
+        Rect clip = VisibleClip(bounds);
+        // Frames drawn in the area go through the transforms above it with the area: the page keeps the area's own size.
+        if (_instance is ICompositedWebViewInstance)
+            bounds = new Rect(bounds.X, bounds.Y, Bounds.Width, Bounds.Height);
+        ApplyNativeBounds(bounds, clip, WindowHost!.Scale);
     }
 
     private void ApplyNativeBounds(Rect bounds, Rect clip, float scale)
@@ -162,6 +133,31 @@ public sealed class WebViewNode : Layout
         if (window.Width > 0 && window.Height > 0)
             visible = Intersect(visible, new Rect(0, 0, window.Width, window.Height));
         return visible;
+    }
+
+    /// <summary>
+    /// Places the engines' views of a window after each paint, when the layout, the scrolling and the transforms of what
+    /// they are in are those of the frame about to show.
+    /// </summary>
+    private sealed class Placement : WindowExtension
+    {
+        private static readonly WindowExtensionSlot<Placement> s_slot = new();
+        private readonly List<WebViewNode> _views = [];
+
+        public static void Follow(WindowHost window, WebViewNode view)
+        {
+            List<WebViewNode> views = window.GetOrCreateExtension(s_slot, static () => new Placement())._views;
+            if (!views.Contains(view))
+                views.Add(view);
+        }
+
+        public static void Leave(WindowHost window, WebViewNode view) => window.GetExtension(s_slot)?._views.Remove(view);
+
+        public override void OnAfterPaint()
+        {
+            for (int i = _views.Count - 1; i >= 0; i--)
+                _views[i].UpdateNativeBounds();
+        }
     }
 
     private static Rect Intersect(Rect a, Rect b)

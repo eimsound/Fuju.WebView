@@ -49,8 +49,13 @@ public sealed class CompositedWebViewTests
         public Bitmap? TakeFrame() => NextFrame;
         public void OnPointer(PointerEventKind kind, PointerButton button, Point position, int clickCount, KeyModifiers modifiers) =>
             PointerEvents.Add(kind);
-        public void OnScroll(float deltaX, float deltaY, bool precise, Point position, KeyModifiers modifiers) =>
+        public Point ScrollPosition { get; private set; }
+        public Rect SetTo { get; private set; }
+        public void OnScroll(float deltaX, float deltaY, bool precise, Point position, KeyModifiers modifiers)
+        {
             ScrollEvents.Add((deltaX, deltaY));
+            ScrollPosition = position;
+        }
         public bool OnKey(in KeyEvent keyEvent)
         {
             KeyEvents.Add(keyEvent);
@@ -60,7 +65,7 @@ public sealed class CompositedWebViewTests
         public void OnComposition(ReadOnlySpan<char> text, int caret) { }
         public void OnFocusChanged(bool focused) => FocusStates.Add(focused);
 
-        public void SetBounds(Rect logicalBounds, float scale) { }
+        public void SetBounds(Rect logicalBounds, float scale) => SetTo = logicalBounds;
         public void SetVisible(bool visible) { }
         public void Navigate(Uri uri) { }
         public void NavigateToString(string html) { }
@@ -115,6 +120,92 @@ public sealed class CompositedWebViewTests
         showSecond.Value = false;
         ui.RunUntilIdle();
         Assert.IsFalse(instance.IsVisible);
+    }
+
+    // The engine's own view is placed where the area is drawn, whatever is above it in the tree. The place is checked after
+    // a layout alone and after a paint: neither may leave the view somewhere else.
+    [TestMethod]
+    [DataRow("translate", 30f, 40f, 200f, 100f)]
+    [DataRow("scale", 0f, 0f, 100f, 50f)]
+    [DataRow("viewbox", 0f, 0f, 400f, 200f)]
+    [DataRow("scroll", 0f, -50f, 200f, 100f)]
+    [DataRow("right to left", 440f, 0f, 200f, 100f)]
+    [DataRow("own transform", 30f, 40f, 200f, 100f)]
+    public void TheEnginesViewIsWhereTheAreaIsDrawn(string above, float x, float y, float width, float height)
+    {
+        using var backend = new TestBackend<ClippedFakeInstance>(_ => new ClippedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        var areaWidth = new Signal<float>(200);
+        ScrollViewNode? scroller = null;
+        using var ui = UITest.Mount(() =>
+        {
+            WebViewNode view = WebViewUI.WebView(page).Width(() => areaWidth.Value).Height(100);
+            return Column(above switch
+            {
+                "translate" => Column(view).Translate(30, 40),
+                "scale" => Column(view).AlignSelf(Align.Start).Scale(0.5f).TransformOrigin(0, 0),
+                "viewbox" => Viewbox(view).Width(400).Height(200),
+                "scroll" => scroller = ScrollView(Column(view, Stack().Height(600))).Height(300),
+                "right to left" => Column(view).Width(640).Direction(LayoutDirection.RightToLeft),
+                _ => view.Translate(30, 40),
+            });
+        }, new Size(640, 480));
+        scroller?.ScrollTo(0, 50, animate: false);
+        ui.RunUntilIdle();
+
+        WebViewNode node = ui.Find<WebViewNode>();
+        var expected = new Rect(x, y, width, height);
+        AssertNear(expected, node.BoundsInWindow, "the area");
+        AssertNear(expected, backend.Instance.ClippedBoundsCalls[^1].Bounds, "painted");
+
+        backend.Instance.ClippedBoundsCalls.Clear();
+        areaWidth.Value = 180;
+        ui.RunUntilIdle();
+        foreach ((Rect bounds, _, _) in backend.Instance.ClippedBoundsCalls)
+            AssertNear(node.BoundsInWindow, bounds, "laid out again");
+    }
+
+    // Moving what the area is in moves the engine's view, without a layout.
+    [TestMethod]
+    public void TheEnginesViewFollowsATransformAboveIt()
+    {
+        using var backend = new TestBackend<ClippedFakeInstance>(_ => new ClippedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        var x = new Signal<float>(0);
+        using var ui = UITest.Mount(() => Column(Column(WebViewUI.WebView(page).Width(200).Height(100)).Translate(() => new Point(x.Value, 0))), new Size(640, 480));
+        x.Value = 60;
+        ui.RunUntilIdle();
+        AssertNear(new Rect(60, 0, 200, 100), backend.Instance.ClippedBoundsCalls[^1].Bounds, "moved");
+    }
+
+    // Frames drawn in the area are scaled with it: the page keeps the area's own size, and its menu and the wheel are at
+    // the page's own points.
+    [TestMethod]
+    public void APageDrawnInAScaledAreaKeepsItsSizeAndItsPoints()
+    {
+        using var backend = new TestBackend<CompositedFakeInstance>(_ => new CompositedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        using var ui = UITest.Mount(() => Column(Viewbox(WebViewUI.WebView(page).Width(200).Height(100)).Width(400).Height(200)), new Size(640, 480));
+        CompositedFakeInstance instance = backend.Instance;
+        AssertNear(new Rect(0, 0, 200, 100), instance.SetTo, "the page");
+
+        ui.Scroll(ui.Find<WebViewNode>(), 0, -24); // At the middle.
+        Assert.AreEqual(100f, instance.ScrollPosition.X, 0.5f);
+        Assert.AreEqual(50f, instance.ScrollPosition.Y, 0.5f);
+
+        instance.Surface!.ShowMenu([MenuFlyoutItem("Reload", static () => { })], new Point(50, 30), static () => { });
+        ui.RunUntilIdle();
+        Point menu = ui.Window.Popups.Single().Request.Anchor.Origin;
+        Assert.AreEqual(100f, menu.X, 0.5f, "The menu opens at the point as it is drawn.");
+        Assert.AreEqual(60f, menu.Y, 0.5f);
+    }
+
+    private static void AssertNear(Rect expected, Rect actual, string what)
+    {
+        Assert.AreEqual(expected.X, actual.X, 0.5f, what);
+        Assert.AreEqual(expected.Y, actual.Y, 0.5f, what);
+        Assert.AreEqual(expected.Width, actual.Width, 0.5f, what);
+        Assert.AreEqual(expected.Height, actual.Height, 0.5f, what);
     }
 
     [TestMethod]
