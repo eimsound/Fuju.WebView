@@ -1,0 +1,14 @@
+{
+  "Back": "Takaisin",
+  "Forward": "Eteenpäin",
+  "Reload": "Lataa uudelleen",
+  "Cut": "Leikkaa",
+  "Copy": "Kopioi",
+  "Paste": "Liitä",
+  "SelectAll": "Valitse kaikki",
+  "OpenLink": "Avaa linkki",
+  "CopyLink": "Kopioi linkin osoite",
+  "DialogOk": "OK",
+  "DialogCancel": "Peruuta",
+  "LeavePageQuestion": "Poistutaanko tältä sivulta? Tekemiäsi muutoksia ei ehkä tallenneta."
+}

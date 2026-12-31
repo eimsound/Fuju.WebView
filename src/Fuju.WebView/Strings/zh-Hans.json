@@ -1,0 +1,14 @@
+{
+  "Back": "后退",
+  "Forward": "前进",
+  "Reload": "重新加载",
+  "Cut": "剪切",
+  "Copy": "复制",
+  "Paste": "粘贴",
+  "SelectAll": "全选",
+  "OpenLink": "打开链接",
+  "CopyLink": "复制链接地址",
+  "DialogOk": "确定",
+  "DialogCancel": "取消",
+  "LeavePageQuestion": "要离开此页面吗？你所做的更改可能不会保存。"
+}

@@ -1,0 +1,14 @@
+{
+  "Back": "Précédent",
+  "Forward": "Suivant",
+  "Reload": "Recharger",
+  "Cut": "Couper",
+  "Copy": "Copier",
+  "Paste": "Coller",
+  "SelectAll": "Sélectionner tout",
+  "OpenLink": "Ouvrir le lien",
+  "CopyLink": "Copier l'adresse du lien",
+  "DialogOk": "OK",
+  "DialogCancel": "Annuler",
+  "LeavePageQuestion": "Quitter cette page ? Les modifications que vous avez apportées ne seront peut-être pas enregistrées."
+}

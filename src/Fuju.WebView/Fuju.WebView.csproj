@@ -23,6 +23,11 @@
     <PackageReference Include="Fuju" Version="$(FujuVersion)" />
   </ItemGroup>
 
+  <!-- The words Fuju draws for a page, in the languages of Fuju's controls. -->
+  <ItemGroup>
+    <FujuStrings Include="Strings/*.json" ClassName="Fuju.WebView.WebViewText" Component="Fuju.WebView" DefaultLanguage="en" />
+  </ItemGroup>
+
   <!-- Android: the system WebView, with AndroidX WebKit for the script bridge's document-start script and messages. -->
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
     <PackageReference Include="Xamarin.AndroidX.WebKit" Version="1.18.0" />

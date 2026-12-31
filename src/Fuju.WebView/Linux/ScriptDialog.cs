@@ -41,11 +41,11 @@ internal static class ScriptDialog
     /// <summary>Shows the dialog in <paramref name="over"/>'s window; the task ends with whether it was accepted.</summary>
     /// <param name="over">A mounted node of the window.</param>
     /// <param name="title">The heading, or <see langword="null"/>.</param>
-    /// <param name="message">The page's message.</param>
+    /// <param name="message">The message, read again when the language changes.</param>
     /// <param name="text">The prompt's text, read and written by its text box; <see langword="null"/> for no text box.</param>
-    /// <param name="ok">The accept button's label.</param>
-    /// <param name="cancel">The cancel button's label, or <see langword="null"/> for none.</param>
-    public static Task<bool> Show(Node over, string? title, string message, Signal<string>? text, string ok, string? cancel)
+    /// <param name="cancellable">Whether there is a cancel button.</param>
+    /// <remarks>Its buttons are in the language of <paramref name="over"/>.</remarks>
+    public static Task<bool> Show(Node over, string? title, Func<string> message, Signal<string>? text, bool cancellable)
     {
         WindowHost host = (over.WindowHost ?? throw new InvalidOperationException("The node is in no window.")).TopLevel;
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -78,11 +78,11 @@ internal static class ScriptDialog
                 first = field;
             }
 
-            StackLayout accept = DialogButton(ok, Accept, () => Close(true));
+            StackLayout accept = DialogButton(static () => WebViewStrings.Current.DialogOk, Accept, () => Close(true));
             first ??= accept;
             RowLayout buttons = UI.Row(UI.Spacer());
-            if (cancel is not null)
-                buttons.Add(DialogButton(cancel, Cancel, () => Close(false)));
+            if (cancellable)
+                buttons.Add(DialogButton(static () => WebViewStrings.Current.DialogCancel, Cancel, () => Close(false)));
             buttons.Add(accept);
             card.Add(buttons.Gap(8));
 
@@ -94,10 +94,11 @@ internal static class ScriptDialog
                         .MaxWidth(440)
                         .Style(AppTheme.Design.Popups.Surface)
                         .Role(SemanticRole.AlertDialog)
-                        .AccessibleName(title ?? message)
+                        .AccessibleName(() => title ?? message())
                         .AlignSelf(Align.Center, Align.Center))
                 .Style(Scrim)
                 .AlignItems(Align.Stretch)
+                .Provide(UiLocale.Key, () => over.IsMounted ? UiLocale.At(over) : UiLocale.System)
                 .OnKeyDown(e =>
                 {
                     if (e.Modifiers != KeyModifiers.None || e.IsRepeat)
@@ -119,7 +120,7 @@ internal static class ScriptDialog
         return result.Task;
     }
 
-    private static StackLayout DialogButton(string label, Style style, Action onClick) =>
+    private static StackLayout DialogButton(Func<string> label, Style style, Action onClick) =>
         UI.Stack(UI.Text(label))
             .AlignItems(Align.Center)
             .MinWidth(96)

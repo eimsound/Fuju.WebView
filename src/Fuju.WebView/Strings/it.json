@@ -1,0 +1,14 @@
+{
+  "Back": "Indietro",
+  "Forward": "Avanti",
+  "Reload": "Ricarica",
+  "Cut": "Taglia",
+  "Copy": "Copia",
+  "Paste": "Incolla",
+  "SelectAll": "Seleziona tutto",
+  "OpenLink": "Apri link",
+  "CopyLink": "Copia indirizzo link",
+  "DialogOk": "OK",
+  "DialogCancel": "Annulla",
+  "LeavePageQuestion": "Uscire da questa pagina? Le modifiche apportate potrebbero non essere salvate."
+}

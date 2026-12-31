@@ -1,0 +1,14 @@
+{
+  "Back": "Vissza",
+  "Forward": "Előre",
+  "Reload": "Újratöltés",
+  "Cut": "Kivágás",
+  "Copy": "Másolás",
+  "Paste": "Beillesztés",
+  "SelectAll": "Az összes kijelölése",
+  "OpenLink": "Hivatkozás megnyitása",
+  "CopyLink": "Hivatkozás címének másolása",
+  "DialogOk": "OK",
+  "DialogCancel": "Mégse",
+  "LeavePageQuestion": "Elhagyja ezt az oldalt? Előfordulhat, hogy a módosításai nem lesznek mentve."
+}

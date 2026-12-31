@@ -1,0 +1,14 @@
+{
+  "Back": "Tilbage",
+  "Forward": "Frem",
+  "Reload": "Genindlæs",
+  "Cut": "Klip",
+  "Copy": "Kopiér",
+  "Paste": "Sæt ind",
+  "SelectAll": "Markér alt",
+  "OpenLink": "Åbn link",
+  "CopyLink": "Kopiér linkadresse",
+  "DialogOk": "OK",
+  "DialogCancel": "Annuller",
+  "LeavePageQuestion": "Vil du forlade denne side? De ændringer, du har foretaget, bliver muligvis ikke gemt."
+}

@@ -1,0 +1,14 @@
+{
+  "Back": "Geri",
+  "Forward": "İleri",
+  "Reload": "Yeniden Yükle",
+  "Cut": "Kes",
+  "Copy": "Kopyala",
+  "Paste": "Yapıştır",
+  "SelectAll": "Tümünü Seç",
+  "OpenLink": "Bağlantıyı Aç",
+  "CopyLink": "Bağlantı Adresini Kopyala",
+  "DialogOk": "Tamam",
+  "DialogCancel": "İptal",
+  "LeavePageQuestion": "Bu sayfadan ayrılmak istiyor musunuz? Yaptığınız değişiklikler kaydedilmemiş olabilir."
+}

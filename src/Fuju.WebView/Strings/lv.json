@@ -1,0 +1,14 @@
+{
+  "Back": "Atpakaļ",
+  "Forward": "Uz priekšu",
+  "Reload": "Pārlādēt",
+  "Cut": "Izgriezt",
+  "Copy": "Kopēt",
+  "Paste": "Ielīmēt",
+  "SelectAll": "Atlasīt visu",
+  "OpenLink": "Atvērt saiti",
+  "CopyLink": "Kopēt saites adresi",
+  "DialogOk": "Labi",
+  "DialogCancel": "Atcelt",
+  "LeavePageQuestion": "Vai pamest šo lapu? Veiktās izmaiņas, iespējams, netiks saglabātas."
+}

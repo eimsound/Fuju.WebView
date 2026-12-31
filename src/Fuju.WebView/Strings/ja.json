@@ -1,0 +1,14 @@
+{
+  "Back": "戻る",
+  "Forward": "進む",
+  "Reload": "再読み込み",
+  "Cut": "切り取り",
+  "Copy": "コピー",
+  "Paste": "貼り付け",
+  "SelectAll": "すべて選択",
+  "OpenLink": "リンクを開く",
+  "CopyLink": "リンクのアドレスをコピー",
+  "DialogOk": "OK",
+  "DialogCancel": "キャンセル",
+  "LeavePageQuestion": "このページを離れますか? 行った変更が保存されない可能性があります。"
+}

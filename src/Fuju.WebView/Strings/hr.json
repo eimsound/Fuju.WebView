@@ -1,0 +1,14 @@
+{
+  "Back": "Natrag",
+  "Forward": "Naprijed",
+  "Reload": "Ponovno učitaj",
+  "Cut": "Izreži",
+  "Copy": "Kopiraj",
+  "Paste": "Zalijepi",
+  "SelectAll": "Odaberi sve",
+  "OpenLink": "Otvori vezu",
+  "CopyLink": "Kopiraj adresu veze",
+  "DialogOk": "U redu",
+  "DialogCancel": "Odustani",
+  "LeavePageQuestion": "Napustiti ovu stranicu? Promjene koje ste unijeli možda neće biti spremljene."
+}

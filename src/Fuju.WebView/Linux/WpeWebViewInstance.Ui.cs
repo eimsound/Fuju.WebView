@@ -67,16 +67,14 @@ internal sealed partial class WpeWebViewInstance
     {
         try
         {
-            (int type, string message, string defaultText) = ReadScriptDialog(dialog);
+            (int type, string? message, string defaultText) = ReadScriptDialog(dialog);
             var text = new Signal<string>(defaultText);
-            WebViewStrings strings = WebViewStrings.Current;
             bool accepted = await ScriptDialog.Show(
                 node,
                 CurrentUri() is { Host.Length: > 0 } uri ? uri.Host : null,
-                message,
+                message is null ? static () => WebViewStrings.Current.LeavePageQuestion : () => message,
                 type == DialogPrompt ? text : null,
-                strings.DialogOk,
-                type == DialogAlert ? null : strings.DialogCancel);
+                cancellable: type != DialogAlert);
             AnswerScriptDialog(dialog, type, accepted, text.Peek());
         }
         finally
@@ -85,12 +83,13 @@ internal sealed partial class WpeWebViewInstance
         }
     }
 
-    private static unsafe (int Type, string Message, string DefaultText) ReadScriptDialog(nint dialog)
+    // The message is null for the leave-page question, whose words are Fuju's own.
+    private static unsafe (int Type, string? Message, string DefaultText) ReadScriptDialog(nint dialog)
     {
         int type = webkit_script_dialog_get_dialog_type(dialog);
-        string message = type is DialogAlert or DialogConfirm or DialogPrompt
+        string? message = type is DialogAlert or DialogConfirm or DialogPrompt
             ? FromUtf8(webkit_script_dialog_get_message(dialog)) ?? string.Empty
-            : WebViewStrings.Current.LeavePageQuestion;
+            : null;
         string defaultText = type == DialogPrompt ? FromUtf8(webkit_script_dialog_prompt_get_default_text(dialog)) ?? string.Empty : string.Empty;
         return (type, message, defaultText);
     }
@@ -273,40 +272,39 @@ internal sealed partial class WpeWebViewInstance
         if (!_options.EnableContextMenus || _surface is not { } surface)
             return true; // No menu (WPE has none of its own to fall back on).
 
-        WebViewStrings strings = WebViewStrings.Current;
         var entries = new List<MenuEntry>();
         if (webkit_hit_test_result_context_is_link(hitTest) != 0 &&
             FromUtf8(webkit_hit_test_result_get_link_uri(hitTest)) is { } link)
         {
-            entries.Add(MenuFlyoutItem(strings.OpenLink, () =>
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.OpenLink, () =>
             {
                 if (Uri.TryCreate(link, UriKind.Absolute, out Uri? uri))
                     Navigate(uri);
             }));
-            entries.Add(MenuFlyoutItem(strings.CopyLink, () => _ = _window.Clipboard?.SetTextAsync(link).AsTask()));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.CopyLink, () => _ = _window.Clipboard?.SetTextAsync(link).AsTask()));
         }
 
         if (webkit_hit_test_result_context_is_editable(hitTest) != 0)
         {
             if (entries.Count > 0)
                 entries.Add(MenuFlyoutSeparator());
-            entries.Add(MenuFlyoutItem(strings.Cut, () => EditingCommand("Cut")));
-            entries.Add(MenuFlyoutItem(strings.Copy, () => EditingCommand("Copy")));
-            entries.Add(MenuFlyoutItem(strings.Paste, () => _ = PasteFromSystem()));
-            entries.Add(MenuFlyoutItem(strings.SelectAll, () => EditingCommand("SelectAll")));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Cut, () => EditingCommand("Cut")));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Copy, () => EditingCommand("Copy")));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Paste, () => _ = PasteFromSystem()));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.SelectAll, () => EditingCommand("SelectAll")));
         }
         else if (webkit_hit_test_result_context_is_selection(hitTest) != 0)
         {
             if (entries.Count > 0)
                 entries.Add(MenuFlyoutSeparator());
-            entries.Add(MenuFlyoutItem(strings.Copy, () => EditingCommand("Copy")));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Copy, () => EditingCommand("Copy")));
         }
 
         if (entries.Count == 0)
         {
-            entries.Add(MenuFlyoutItem(strings.Back, GoBack, isEnabled: () => _lastCanGoBack));
-            entries.Add(MenuFlyoutItem(strings.Forward, GoForward, isEnabled: () => _lastCanGoForward));
-            entries.Add(MenuFlyoutItem(strings.Reload, Reload));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Back, GoBack, isEnabled: () => _lastCanGoBack));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Forward, GoForward, isEnabled: () => _lastCanGoForward));
+            entries.Add(MenuFlyoutItem(static () => WebViewStrings.Current.Reload, Reload));
         }
 
         surface.ShowMenu([.. entries], _lastPointer, static () => { });

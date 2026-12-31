@@ -24,7 +24,7 @@ public sealed class BridgeAndSupportTests
         Node hostNode = ui.FindByText("Host");
 
         var value = new Signal<string>("initial");
-        Task<bool> confirm = ScriptDialog.Show(hostNode, "Prompt", "Enter name:", value, "Yes", "No");
+        Task<bool> confirm = ScriptDialog.Show(hostNode, "Prompt", static () => "Enter name:", value, cancellable: true);
         ui.RunUntilIdle();
         ui.FindByText("Enter name:");
 
@@ -32,7 +32,7 @@ public sealed class BridgeAndSupportTests
         Assert.IsFalse(ui.Await(confirm));
         Assert.IsNull(ui.TryFind(n => n is TextNode { Content: "Enter name:" }));
 
-        Task<bool> accept = ScriptDialog.Show(hostNode, null, "Confirm action", null, "Approve", "Abort");
+        Task<bool> accept = ScriptDialog.Show(hostNode, null, static () => "Confirm action", null, cancellable: false);
         ui.RunUntilIdle();
         ui.FindByText("Confirm action");
 

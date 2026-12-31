@@ -34,6 +34,12 @@ On Linux, most distributions and the Flatpak runtimes have no WPE WebKit with th
 application that must show web content there also references `Fuju.WebView.WPE`, which carries the engine beside the
 executable; Fuju.WebView loads it from there before looking on the system.
 
+On Linux the system draws no context menu and no script dialogs for a page, so Fuju does. Their words come in the 40
+languages of Fuju's controls and follow the language of the part of the interface the page is in. An application
+rewords one with a message such as `Fuju.WebView.OpenLink` in its string table, or all of them by setting
+`WebViewStrings.Current`, and `FujuControlLanguages` says which languages a trimmed publication keeps: see
+[Fuju's localisation guide](https://github.com/eimsound/Fuju/blob/main/docs/guide/localisation.md).
+
 On macOS, Windows, iOS and Android and in a browser the page's view covers the upright rectangle its area is drawn in,
 through the scrolling and the transforms of what it is in: scaling the area gives the page more or less room, it does
 not magnify the page (that is `ZoomFactor`), and a turned area is not a turned page.

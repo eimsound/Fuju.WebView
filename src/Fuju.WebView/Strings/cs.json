@@ -1,0 +1,14 @@
+{
+  "Back": "Zpět",
+  "Forward": "Vpřed",
+  "Reload": "Načíst znovu",
+  "Cut": "Vyjmout",
+  "Copy": "Kopírovat",
+  "Paste": "Vložit",
+  "SelectAll": "Vybrat vše",
+  "OpenLink": "Otevřít odkaz",
+  "CopyLink": "Kopírovat adresu odkazu",
+  "DialogOk": "OK",
+  "DialogCancel": "Zrušit",
+  "LeavePageQuestion": "Opustit tuto stránku? Provedené změny nemusí být uloženy."
+}

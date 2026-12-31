@@ -1,0 +1,14 @@
+{
+  "Back": "Tagasi",
+  "Forward": "Edasi",
+  "Reload": "Laadi uuesti",
+  "Cut": "Lõika",
+  "Copy": "Kopeeri",
+  "Paste": "Kleebi",
+  "SelectAll": "Vali kõik",
+  "OpenLink": "Ava link",
+  "CopyLink": "Kopeeri lingi aadress",
+  "DialogOk": "OK",
+  "DialogCancel": "Tühista",
+  "LeavePageQuestion": "Kas lahkuda sellelt lehelt? Tehtud muudatusi ei pruugita salvestada."
+}

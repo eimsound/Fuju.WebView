@@ -1,0 +1,14 @@
+{
+  "Back": "上一頁",
+  "Forward": "下一頁",
+  "Reload": "重新載入",
+  "Cut": "剪下",
+  "Copy": "複製",
+  "Paste": "貼上",
+  "SelectAll": "全選",
+  "OpenLink": "開啟連結",
+  "CopyLink": "複製連結位址",
+  "DialogOk": "確定",
+  "DialogCancel": "取消",
+  "LeavePageQuestion": "要離開此頁面嗎？您所做的變更可能不會儲存。"
+}

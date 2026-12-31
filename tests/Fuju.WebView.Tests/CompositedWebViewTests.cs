@@ -200,6 +200,35 @@ public sealed class CompositedWebViewTests
         Assert.AreEqual(60f, menu.Y, 0.5f);
     }
 
+    // What Fuju draws for a page is in the language of the subtree the page is in, while it is open too.
+    [TestMethod]
+    public void TheDialogOfAPageFollowsTheLanguage()
+    {
+        var locale = new Signal<UiLocale>(new UiLocale("en"));
+        using var ui = UITest.Mount(() => Column(Stack().TestId("page")).Provide(UiLocale.Key, locale), new Size(640, 480));
+        Task<bool> answer = Linux.ScriptDialog.Show(ui.FindByTestId("page"), null, static () => WebViewStrings.Current.LeavePageQuestion, null, cancellable: true);
+        ui.RunUntilIdle();
+        ui.FindByText("Cancel");
+        locale.Value = new UiLocale("de");
+        ui.RunUntilIdle();
+        ui.FindByText("Abbrechen");
+        try
+        {
+            WebViewStrings.Current = new WebViewStrings { DialogCancel = "Stay" };
+            ui.RunUntilIdle();
+            ui.FindByText("Stay");
+            ui.FindByText("OK");
+        }
+        finally
+        {
+            WebViewStrings.UseLocale();
+        }
+
+        ui.RunUntilIdle();
+        ui.Click(ui.FindByText("Abbrechen"));
+        Assert.IsFalse(answer.Result);
+    }
+
     private static void AssertNear(Rect expected, Rect actual, string what)
     {
         Assert.AreEqual(expected.X, actual.X, 0.5f, what);

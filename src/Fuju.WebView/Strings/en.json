@@ -1,0 +1,14 @@
+{
+  "Back": "Back",
+  "Forward": "Forward",
+  "Reload": "Reload",
+  "Cut": "Cut",
+  "Copy": "Copy",
+  "Paste": "Paste",
+  "SelectAll": "Select All",
+  "OpenLink": "Open Link",
+  "CopyLink": "Copy Link Address",
+  "DialogOk": "OK",
+  "DialogCancel": "Cancel",
+  "LeavePageQuestion": "Leave this page? Changes you made may not be saved."
+}
