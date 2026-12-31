@@ -32,7 +32,9 @@ return WebViewUI.WebView(page).Height(300);
 
 On Linux, most distributions and the Flatpak runtimes have no WPE WebKit with the API Fuju.WebView needs. An
 application that must show web content there also references `Fuju.WebView.WPE`, which carries the engine beside the
-executable; Fuju.WebView loads it from there before looking on the system.
+executable; Fuju.WebView loads it from there before looking on the system. Ubuntu refuses the sandbox for web content
+to an application that brings no AppArmor profile:
+[Fuju.WebView.WPE's README](https://github.com/eimsound/Fuju.WebView.WPE#the-sandbox) says what a package adds to keep it.
 
 On Linux the system draws no context menu and no script dialogs for a page, so Fuju does. Their words come in the 40
 languages of Fuju's controls and follow the language of the part of the interface the page is in. An application
