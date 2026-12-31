@@ -66,7 +66,8 @@ public sealed class CompositedWebViewTests
         public void OnFocusChanged(bool focused) => FocusStates.Add(focused);
 
         public void SetBounds(Rect logicalBounds, float scale) => SetTo = logicalBounds;
-        public void SetVisible(bool visible) { }
+        public bool IsVisible { get; private set; }
+        public void SetVisible(bool visible) => IsVisible = visible;
         public void Navigate(Uri uri) { }
         public void NavigateToString(string html) { }
         public void GoBack() { }
@@ -176,6 +177,78 @@ public sealed class CompositedWebViewTests
         x.Value = 60;
         ui.RunUntilIdle();
         AssertNear(new Rect(60, 0, 200, 100), backend.Instance.ClippedBoundsCalls[^1].Bounds, "moved");
+    }
+
+    // The engine's view is above all that Fuju paints, so it is hidden while another part of the window is full screen over
+    // it, and not while the page is in that part. An engine whose frames Fuju draws stops drawing them as well.
+    [TestMethod]
+    public void AnAreaInFullScreenHidesTheEnginesViewsBehindIt()
+    {
+        using var backend = new TestBackend<ClippedFakeInstance>(_ => new ClippedFakeInstance());
+        AssertHiddenBehindFullScreen(() => backend.Instance.IsVisible);
+    }
+
+    [TestMethod]
+    public void AnAreaInFullScreenStopsTheFramesBehindIt()
+    {
+        using var backend = new TestBackend<CompositedFakeInstance>(_ => new CompositedFakeInstance());
+        AssertHiddenBehindFullScreen(() => backend.Instance.IsVisible);
+    }
+
+    private static void AssertHiddenBehindFullScreen(Func<bool> isShown)
+    {
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        var other = new Signal<bool>(false);
+        using var ui = UITest.Mount(() => Column(
+            WebViewUI.WebView(page).Width(200).Height(100),
+            FullScreenArea(() => other.Value, v => other.Value = v, Stack().Width(50).Height(50))), new Size(640, 480));
+        Assert.IsTrue(isShown());
+
+        other.Value = true;
+        ui.RunUntilIdle();
+        Assert.IsFalse(isShown(), "behind the content in full screen");
+
+        other.Value = false;
+        ui.RunUntilIdle();
+        Assert.IsTrue(isShown(), "back in the window");
+    }
+
+    [TestMethod]
+    public void APageInTheAreaInFullScreenIsShownOverTheWholeWindow()
+    {
+        using var backend = new TestBackend<ClippedFakeInstance>(_ => new ClippedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        var full = new Signal<bool>(false);
+        using var ui = UITest.Mount(() => Column(
+            Stack().Width(50).Height(50),
+            Stack(FullScreenArea(() => full.Value, v => full.Value = v, WebViewUI.WebView(page))).AlignItems(Align.Stretch).Width(200).Height(100).Clip()), new Size(640, 480));
+
+        full.Value = true;
+        ui.RunUntilIdle();
+        Size window = ui.Host.AppWindow.Size;
+        Assert.IsTrue(backend.Instance.IsVisible);
+        AssertNear(new Rect(default, window), backend.Instance.ClippedBoundsCalls[^1].Bounds, "in full screen");
+        AssertNear(new Rect(default, window), backend.Instance.ClippedBoundsCalls[^1].Clip, "cut off by nothing");
+
+        full.Value = false;
+        ui.RunUntilIdle();
+        Assert.IsTrue(backend.Instance.IsVisible);
+        AssertNear(new Rect(0, 50, 200, 100), backend.Instance.ClippedBoundsCalls[^1].Bounds, "back in its place");
+    }
+
+    [TestMethod]
+    public void TheEnginesViewIsHiddenWithWhatItIsIn()
+    {
+        using var backend = new TestBackend<ClippedFakeInstance>(_ => new ClippedFakeInstance());
+        using var page = new WebPage(new WebViewOptions { PreferredBackend = WebViewBackendKind.Custom });
+        var visible = new Signal<bool>(true);
+        using var ui = UITest.Mount(() => Column(Column(WebViewUI.WebView(page).Width(200).Height(100)).Visible(() => visible.Value)), new Size(640, 480));
+        visible.Value = false;
+        ui.RunUntilIdle();
+        Assert.IsFalse(backend.Instance.IsVisible);
+        visible.Value = true;
+        ui.RunUntilIdle();
+        Assert.IsTrue(backend.Instance.IsVisible);
     }
 
     // Frames drawn in the area are scaled with it: the page keeps the area's own size, and its menu and the wheel are at

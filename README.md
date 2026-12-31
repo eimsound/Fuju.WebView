@@ -44,7 +44,8 @@ rewords one with a message such as `Fuju.WebView.OpenLink` in its string table, 
 
 On macOS, Windows, iOS and Android and in a browser the page's view covers the upright rectangle its area is drawn in,
 through the scrolling and the transforms of what it is in: scaling the area gives the page more or less room, it does
-not magnify the page (that is `ZoomFactor`), and a turned area is not a turned page.
+not magnify the page (that is `ZoomFactor`), and a turned area is not a turned page. That view is above everything Fuju paints; while another part of the window is full screen
+(`FullScreenArea`), the views behind it are hidden.
 
 On iOS and Android the page is a system view above the window's content, as on macOS and Windows; Fuju's popups are
 above it, and a touch on it closes them. A page's alert, confirm and prompt are the system's alerts. On Android the

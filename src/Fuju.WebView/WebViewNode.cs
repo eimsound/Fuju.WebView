@@ -23,6 +23,7 @@ public sealed class WebViewNode : Layout
     private Rect _lastBounds;
     private Rect _lastClip;
     private float _lastAppliedScale;
+    private bool _shown;
 
     internal WebViewNode(WebPage page)
     {
@@ -56,7 +57,7 @@ public sealed class WebViewNode : Layout
         _lastAppliedScale = 0;
         _composited.Value = instance as ICompositedWebViewInstance;
         Placement.Follow(host, this);
-        instance.SetVisible(IsVisible);
+        instance.SetVisible(_shown = CanBeSeen());
         InvalidateLayout();
     }
 
@@ -98,12 +99,40 @@ public sealed class WebViewNode : Layout
     {
         if (_instance is null || !IsMounted)
             return;
+        bool shown = CanBeSeen();
+        if (!shown)
+            Show(false);
         Rect bounds = BoundsInWindow;
         Rect clip = VisibleClip(bounds);
         // Frames drawn in the area go through the transforms above it with the area: the page keeps the area's own size.
         if (_instance is ICompositedWebViewInstance)
             bounds = new Rect(bounds.X, bounds.Y, Bounds.Width, Bounds.Height);
         ApplyNativeBounds(bounds, clip, WindowHost!.Scale);
+        if (shown)
+            Show(true); // Once it is in its place.
+    }
+
+    private void Show(bool shown)
+    {
+        if (_shown == shown || _instance is not { } instance)
+            return;
+        _shown = shown;
+        instance.SetVisible(shown);
+    }
+
+    /// <summary>
+    /// Whether the area is drawn: it and all it is in are visible, and no other part of the window is full screen over it.
+    /// The engine's view is above all that Fuju paints, so nothing else covers it.
+    /// </summary>
+    private bool CanBeSeen()
+    {
+        for (Node? node = this; node is not null; node = node.Parent)
+        {
+            if (!node.IsVisible)
+                return false;
+        }
+
+        return !FullScreenAreaNode.Covers(this);
     }
 
     private void ApplyNativeBounds(Rect bounds, Rect clip, float scale)

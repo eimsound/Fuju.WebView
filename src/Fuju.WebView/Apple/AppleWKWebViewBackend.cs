@@ -1483,15 +1483,7 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
             CloseAlerts();
             if (_webView != 0)
             {
-                // The page loses the keyboard with its view; give it back to the Fuju view rather than to nothing.
-                nint window = OperatingSystem.IsMacOS() ? M.Id(_webView, Sel.Window) : 0;
-                if (window != 0)
-                {
-                    nint responder = M.Id(window, Sel.FirstResponder);
-                    if (responder != 0 && IsKind(responder, "NSView") && M.Bool(responder, Sel.IsDescendantOf, _webView) != 0)
-                        _ = M.Bool(window, Sel.MakeFirstResponder, _hostView);
-                }
-
+                GiveKeyboardBack();
                 if (_observing)
                 {
                     for (int i = 0; i < s_observedKeyPaths.Length; i++)
@@ -1540,6 +1532,17 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
             _hostView = 0;
         }
 
+        /// <summary>The page loses the keyboard with its view: the Fuju view has it then, rather than nothing.</summary>
+        private void GiveKeyboardBack()
+        {
+            nint window = OperatingSystem.IsMacOS() ? M.Id(_webView, Sel.Window) : 0;
+            if (window == 0)
+                return;
+            nint responder = M.Id(window, Sel.FirstResponder);
+            if (responder != 0 && IsKind(responder, "NSView") && M.Bool(responder, Sel.IsDescendantOf, _webView) != 0)
+                _ = M.Bool(window, Sel.MakeFirstResponder, _hostView);
+        }
+
         // ---- Geometry ----
 
         private void ApplyGeometryAndVisibility()
@@ -1556,6 +1559,7 @@ internal sealed unsafe partial class AppleWKWebViewBackend : IWebViewBackend
 
             if (!_visible || width <= 0 || height <= 0)
             {
+                GiveKeyboardBack();
                 M.Void(_clipView, Sel.SetHidden, (byte)1);
                 return;
             }
